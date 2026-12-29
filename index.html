@@ -555,24 +555,29 @@ void main(){ vec3 p=aP, n=aN; vL=aP; vLN=aN; vM=aM; float t=uPose.z;
  vec4 w=uM*vec4(p,1.); vP=w.xyz; vN=mat3(uM)*n; gl_Position=uVP*w; }`,
 `in vec3 vP, vN, vL, vLN; in vec4 vM; out vec4 o; uniform vec3 uC0,uC1,uC2,uC3,uC4; uniform vec4 uFx; uniform float uPat, uSunVis, uGlow, uGhost;
 void main(){ if(vP.y<uClip) discard; vec3 V=normalize(uCam-vP), n=normalize(vN); float slot=floor(vM.x+.5); bool mem=slot==2.; if(mem&&dot(n,V)<0.) n=-n;
- vec3 al; float gl0=.35, em=0., tr=0.; vec4 nz=texture(uNoise,vec2(vM.y*.11,vM.z*.8)); vec4 fine=texture(uNoise,vL.xz*.23+vL.y*.17);
+ vec3 al, shine=vec3(0.); float gl0=.35, em=0., tr=0.; vec4 nz=texture(uNoise,vec2(vM.y*.11,vM.z*.8)); vec4 fine=texture(uNoise,vL.xz*.23+vL.y*.17);
  if(slot<.5){ float belly=smoothstep(.15,.62,-normalize(vLN).y+(fine.b-.5)*.2); float back=smoothstep(.3,.95,normalize(vLN).y);
   vec3 a=uC0; float p=0.;
   if(uPat>.5&&uPat<1.5) p=smoothstep(.42,.56,abs(fract(vL.z*.55+fine.a*.35+abs(vL.x)*.25)-.5)*2.);
   else if(uPat>1.5&&uPat<2.5) p=smoothstep(.56,.64,texture(uNoise,vL.xz*.17+vL.y*.12).b);
   else if(uPat>2.5&&uPat<3.5) p=smoothstep(-1.,6.5,vL.z)+smoothstep(-3.6,-6.4,vL.z);
-  else if(uPat>3.5) p=smoothstep(.47,.5,texture(uNoise,vL.xz*.07+vL.y*.09).a)*smoothstep(.62,.55,texture(uNoise,vL.xz*.07+vL.y*.09).a);
+  else if(uPat>4.5&&uPat<5.5) p=smoothstep(.58,.70,abs(fract(vL.z*1.15+sin(vL.y*4.+abs(vL.x)*5.)*.20+fine.a*.3)-.5)*2.);
+  else if(uPat>5.5&&uPat<6.5){ a*=.22; vec3 q=vL*6.5; float h=fract(sin(dot(floor(q),vec3(12.99,78.23,37.72)))*43758.55); float tw=step(.86,h)*smoothstep(.42,.12,length(fract(q)-.5))*(.65+.35*sin(uTime*3.+h*90.)); shine=vec3(1.8,2.1,3.2)*tw*(1.-belly); a+=vec3(.01,.012,.05)*(1.-belly); }
+  else if(uPat>6.5&&uPat<7.5){ a*=.25; float cr=1.-smoothstep(.0,.075,abs(texture(uNoise,vL.xz*.13+vL.y*.15).b-.5)); shine=vec3(2.6,.7,.06)*cr*(.75+.25*sin(uTime*2.5+vL.z*1.7))*(1.-belly*.7); }
+  else if(uPat>7.5){ float h=dot(n,V)*1.3+vL.z*.09+fine.a*.2; a=mix(a,.5+.45*cos(6.2832*(h+vec3(0.,.33,.67))),.72); }
+  else if(uPat>3.5&&uPat<4.5) p=smoothstep(.47,.5,texture(uNoise,vL.xz*.07+vL.y*.09).a)*smoothstep(.62,.55,texture(uNoise,vL.xz*.07+vL.y*.09).a);
   a=mix(a,uC3,clamp(p,0.,1.)*.9); a=mix(a,a*.55,back*.45);
   vec2 sc=vec2(vM.y*4.6,vM.z*30.); float row=floor(sc.x); sc.y+=mod(row,2.)*.5; vec2 f=fract(sc)-vec2(.5); float e=length(f*vec2(1.,.9)); float edge=smoothstep(.62,.34,e);
   a*=.55+.55*edge; float bl=fract(vL.z*2.6); vec3 bc=uC1*(.62+.38*smoothstep(0.,.25,bl)); al=mix(a,bc,belly); gl0=.55*edge*(1.-belly*.5);
   vec3 tn=normalize(cross(n,vec3(0.,1.,.01))); n=normalize(n+(tn*f.y+cross(n,tn)*f.x)*.42*(1.-belly)); }
  else if(slot<1.5){ al=uC4*(.55+.6*fine.b); gl0=.8; }
  else if(mem){ float v=smoothstep(.36,.62,nz.b); float ed=smoothstep(.55,1.,vM.y); al=mix(uC2,uC2*.45,v*.55); al=mix(al,uC3,ed*.35*step(.5,uPat)); tr=.95-.3*v; gl0=.12; }
- else if(slot<3.5){ al=vec3(.02); em=1.; } else { al=vec3(.32,.05,.04); em=uGlow*.6; }
+ else if(slot<3.5){ al=vec3(.02); em=1.; } else if(slot<4.5){ al=vec3(.32,.05,.04); em=uGlow*.6; }
+ else if(slot<5.5){ al=vec3(.13,.055,.022)*(.7+.6*fine.b); gl0=.3; } else if(slot<6.5){ al=vec3(.085,.10,.13)*(.8+.4*fine.b); gl0=1.1; } else if(slot<7.5){ al=vec3(.50,.27,.17); gl0=.15; } else { al=uC3*(.75+.4*fine.b); gl0=.2; }
  float nl=dot(n,uSun); vec3 L=SUNC*max(nl,0.)*uSunVis+ambient(n)*1.05; vec3 c=al*L;
  c+=al*SUNC*tr*max(-nl*.75+.18,0.)*uSunVis*vec3(1.15,.8,.6);
  vec3 H=normalize(V+uSun); float fr=pow(1.-max(dot(n,V),0.),3.5); c+=SUNC*pow(max(dot(n,H),0.),34.)*gl0*uSunVis*.55; c+=haze(reflect(-V,n))*fr*(mem?.12:.34);
- c+=em*mix(vec3(6.,2.6,.5),vec3(1.,3.,6.),step(.5,uFx.z));
+ c+=shine+em*mix(vec3(6.,2.6,.5),vec3(1.,3.,6.),step(.5,uFx.z));
  c=mix(c,vec3(3.,.9,.25)*(.3+fine.b),uFx.x*.55); c=mix(c,vec3(.30,.55,.85)*(.35+fine.b*.8),uFx.y*.6);
  c+=uFx.w*vec3(.10,.42,.62)*(pow(1.-abs(dot(n,V)),2.)*1.5+.10);
  o=vec4(fog(c,vP),1.);
@@ -595,7 +600,7 @@ void main(){ if(vP.y<uClip) discard; float r=length(vQ); float a; vec3 c=vB.rgb;
  else a=pow(max(1.-r,0.),1.6);
  o=vec4(c*a,vB.a*a); }`],
 trail: [`layout(location=0) in vec3 aP; layout(location=1) in float aA; uniform mat4 uVP; out float vA; out vec3 vP; void main(){ vA=aA; vP=aP; gl_Position=uVP*vec4(aP,1.); }`,
-`in float vA; in vec3 vP; out vec4 o; uniform vec4 uCol; void main(){ if(vP.y<uClip) discard; o=vec4(uCol.rgb*vA,vA*.3); }`],
+`in float vA; in vec3 vP; out vec4 o; uniform vec4 uCol; void main(){ if(vP.y<uClip) discard; vec3 col=uCol.a>1.5?1.2+1.2*cos(6.2832*(vA*1.6-uTime*.6+vec3(0.,.33,.67))):uCol.rgb; o=vec4(col*vA,vA*.3); }`],
 };
 const QUADV = `layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU=aP*.5+.5; gl_Position=vec4(aP,0.,1.); }`;
 SH.bright = [QUADV, `in vec2 vU; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 q=vec2(float(i&1),float(i>>1))*2.-1.; c+=min(texture(uTex,vU+q*uPx).rgb,vec3(14.)); } c*=.25; float l=max(c.r,max(c.g,c.b)); o=vec4(c*smoothstep(1.2,3.2,l),1.); }`];
@@ -719,8 +724,8 @@ function drawPuffs(vp, cam, clip, refl) {
 }
 function drawTrails(vp, cam, clip) {
   const u = use('trail', vp, cam, clip); gl.bindVertexArray(MESH.trail); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.trailBuf); const B = new Float32Array(40 * 8);
-  for (const r of DRAGONS) for (const t of r.trails || []) { const n = Math.min(40, t.length); if (n < 3) continue; for (let i = 0; i < n; i++) { const p = t[i], q = t[Math.min(n - 1, i + 1)], o = t[Math.max(0, i - 1)], d = V.sub(q, o), s = V.norm(V.cross(d, V.sub(cam, p))), a = p[3] * (1 - i / n), w = .025 + .05 * i / n; B.set([p[0] + s[0] * w, p[1] + s[1] * w, p[2] + s[2] * w, a, p[0] - s[0] * w, p[1] - s[1] * w, p[2] - s[2] * w, a], i * 8); }
-    gl.uniform4f(u.uCol, .55, .52, .5, 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, B, 0, n * 8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * 2); }
+  for (const r of DRAGONS) for (const t of r.trails || []) { const T = TRAILS[r.cfg.trail || 0], n = Math.min(40, t.length); if (n < 3) continue; for (let i = 0; i < n; i++) { const p = t[i], q = t[Math.min(n - 1, i + 1)], o = t[Math.max(0, i - 1)], d = V.sub(q, o), s = V.norm(V.cross(d, V.sub(cam, p))), a = (T[2] ? Math.max(p[3], .55) : p[3]) * (1 - i / n), w = (.025 + .05 * i / n) * (T[2] ? 4.5 : 1); B.set([p[0] + s[0] * w, p[1] + s[1] * w, p[2] + s[2] * w, a, p[0] - s[0] * w, p[1] - s[1] * w, p[2] - s[2] * w, a], i * 8); }
+    gl.uniform4f(u.uCol, T[2] ? T[2][0] : .55, T[2] ? T[2][1] : .52, T[2] ? T[2][2] : .5, T[3] ? 2 : 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, B, 0, n * 8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * 2); }
 }
 const CAM = { p: [0, 30, 0], r: [1, 0, 0], u: [0, 1, 0], b: [0, 0, 1], fov: 1.05, shiftX: 0 };
 function invRay(c, asp) { // maps clip corners to a far world point
@@ -757,7 +762,7 @@ const PARTS = {
 };
 const STAT_NAMES = ['Speed', 'Handling', 'Acceleration', 'Toughness'];
 const statsOf = c => [0, 1, 2, 3].map(i => clamp(5 + PARTS.wings[c.wings].st[i] + PARTS.tail[c.tail].st[i] + PARTS.horns[c.horns].st[i], 1, 10));
-const PATTERNS = ['Plain', 'Stripes', 'Dapple', 'Fade', 'Marble'];
+const PATTERNS = ['Plain', 'Stripes', 'Dapple', 'Fade', 'Marble', 'Tiger', 'Starfield', 'Molten', 'Iridescent'];
 const PAL = {
   body: ['#7d1f1a', '#b5521f', '#c99a35', '#4f6b2c', '#1f6158', '#28548a', '#4b3a86', '#7c3565', '#8d8f94', '#d8d2c4', '#3a3f49', '#17181c'],
   belly: ['#e0c290', '#d98c4a', '#a8a59b', '#ebe3d0', '#7fa3a0', '#5a4a44', '#c9584a', '#2b2d33'],
@@ -766,6 +771,9 @@ const PAL = {
   horn: ['#d9c9a4', '#3b322b', '#111214', '#b98a3a', '#9fb0b8', '#7a2a1c']
 };
 const FIRES = [['Ember', '#ff7a1f', [1, .42, .10]], ['Frostfire', '#58b8ff', [.25, .62, 1.3]], ['Witchfire', '#7be04a', [.35, 1.05, .22]], ['Dusk', '#d36bff', [.95, .35, 1.2]]];
+// name, swatch, colour when lit, shifting colours
+const TRAILS = [['Plain air', '#cfcac4', null], ['Goldwake', '#ffc54d', [2.4, 1.35, .2]], ['Azure', '#4db8ff', [.25, 1.1, 2.6]], ['Rose', '#ff6fa8', [2.5, .35, .9]], ['Verdance', '#6fe06a', [.35, 2.1, .4]], ['Rainbow', 'linear-gradient(90deg,#ff5a5a,#ffd24d,#5ae07a,#4db8ff,#c36bff)', [1, 1, 1], true]];
+const RIDERS = [['No rider', 'Just the dragon'], ['Saddle', 'Leather, straps and saddlebags'], ['Scout', 'A hooded rider with a flying cape'], ['Knight', 'Armour, plume and lance']];
 const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
 
 /* ===== Modelling. Everything is a bent sheet p(u, v) ===== */
@@ -783,7 +791,7 @@ function meshBuilder() {
 const SPINE = [[0, 1.12, -5.3, .33, .35], [0, 1.0, -4.5, .37, .43], [0, .68, -3.6, .46, .56], [0, .28, -2.7, .70, .78], [0, .02, -1.6, 1.0, 1.04], [0, -.04, -.3, .96, .95], [0, 0, 1.0, .74, .74], [0, .07, 2.3, .50, .50], [0, .12, 3.8, .33, .34], [0, .10, 5.6, .20, .21], [0, .05, 7.4, .11, .12], [0, 0, 9.0, .035, .04]];
 const dragonCache = {};
 function dragonMesh(c) {
-  const key = c.wings + '|' + c.tail + '|' + c.horns; if (dragonCache[key]) return dragonCache[key]; const B = meshBuilder(), { add, curve, tube } = B, T = 6.28318;
+  const key = c.wings + '|' + c.tail + '|' + c.horns + '|' + (c.rider || 0); if (dragonCache[key]) return dragonCache[key]; const B = meshBuilder(), { add, curve, tube } = B, T = 6.28318;
   add((u, v) => { const s = curve(SPINE, u), a = v * T; let y = Math.sin(a), x = Math.cos(a); const keel = y > 0 ? 1 + .16 * Math.pow(y, 6) : 1; return [x * s[3], s[1] + y * s[4] * keel, s[2]]; }, 74, 20, (u, v) => [0, u * 14, v, 0]);
   // head
   const HW = [.33, .45, .47, .33, .26, .25, .21, .06], HT = [.35, .43, .45, .27, .19, .19, .16, .03], HB = [.33, .28, .20, .13, .11, .10, .09, .02], at = (L, t) => { const x = t * (L.length - 1), i = Math.min(L.length - 2, x | 0), f = x - i, g = f * f * (3 - 2 * f); return mix(L[i], L[i + 1], g); };
@@ -822,7 +830,32 @@ function dragonMesh(c) {
   if (c.tail === 1) { add((u, v) => { const a = u * Math.PI, b = v * T; return [Math.sin(a) * Math.cos(b) * .42, .02 + Math.sin(a) * Math.sin(b) * .38, 8.75 - Math.cos(a) * .62]; }, 10, 12, (u, v) => [0, u * 2, v, 0]); for (let i = 0; i < 9; i++) { const a = i * 2.4, z = 8.35 + (i % 3) * .38, x = Math.cos(a), y = Math.sin(a); tube([[x * .3, y * .28, z, .10], [x * .55, y * .52, z + .06, .06], [x * .78, y * .74, z + .16, .004]], 4, 6, 1, 0); } }
   if (c.tail === 2) { for (let i = -2; i <= 2; i++) tube([[0, .04, 7.6, .06], [i * .28, .05, 8.5, .045], [i * .62, .02, 9.7 - Math.abs(i) * .28, .006]], 7, 5, 0, 0); for (let i = -2; i < 2; i++) fin((u, v) => { const a = i + v, r = u * (1 - .2 * Math.sin(Math.PI * v)); return [a * .62 * Math.pow(r, 1.15), .04, 7.6 + r * (2.1 - Math.abs(a) * .28)]; }); }
   if (c.tail === 3) for (const s of [-1, 1]) tube([[0, .05, 7.9, .07], [s * .16, .06, 8.9, .05], [s * .34, .05, 9.9, .03], [s * .25, .02, 11.0, .004]], 10, 6, 1, 0);
+  if (c.rider) rider(c.rider, add, tube);
   return dragonCache[key] = B.done();
+}
+// Things that ride on the dragon's back. 1 a saddle, 2 a scout, 3 a knight
+function rider(kind, add, tube) {
+  const ball = (x, y, z, rx, ry, rz, slot) => add((u, v) => { const a = u * Math.PI, b = v * 6.2832; return [x + Math.sin(a) * Math.cos(b) * rx, y + Math.sin(a) * Math.sin(b) * ry, z - Math.cos(a) * rz]; }, 9, 12, () => [slot, 0, 0, 0]);
+  const rod = (pts, slot, n = 8) => tube(pts, n, 7, slot, 0);
+  ball(0, 1.24, -1.45, .56, .2, .75, 5); rod([[0, 1.32, -2.1, .12], [0, 1.66, -2.2, .07]], 5, 4); rod([[0, 1.34, -.85, .2], [0, 1.64, -.72, .1]], 5, 4);
+  const girth = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.2832; girth.push([Math.cos(a) * 1.04, .01 + Math.sin(a) * 1.1, -1.5, .07]); } tube(girth, 40, 5, 5, 0);
+  for (const s of [-1, 1]) ball(s * 1.0, .42, -.85, .2, .34, .42, 5);
+  if (kind === 1) { ball(0, 1.62, -.95, .42, .2, .26, 8); return; }
+  const coat = kind === 3 ? 6 : 8;
+  rod([[0, 1.42, -1.4, .24], [0, 1.82, -1.55, .27], [0, 2.14, -1.78, .3], [0, 2.3, -1.88, .14]], coat, 10);
+  for (const s of [-1, 1]) {
+    rod([[s * .2, 1.5, -1.4, .17], [s * .72, 1.3, -1.85, .14], [s * 1.02, .9, -1.72, .1], [s * 1.12, .55, -1.62, .09]], coat, 10); ball(s * 1.13, .48, -1.72, .11, .11, .2, 5);
+    rod([[s * .27, 2.1, -1.76, .13], [s * .46, 1.78, -2.08, .1], [s * .2, 1.64, -2.42, .075]], coat); ball(s * .2, 1.63, -2.46, .09, .09, .09, 7);
+    rod([[s * .2, 1.6, -2.48, .022], [s * .5, 1.45, -3.9, .022], [s * .36, 1.3, -5.5, .022]], 5, 12);
+  }
+  if (kind === 2) { // hood and flying cape
+    ball(0, 2.52, -1.93, .2, .21, .2, 7); ball(0, 2.6, -1.82, .26, .25, .27, 8); ball(0, 2.53, -2.13, .15, .05, .03, 5);
+    add((u, v) => [(v - .5) * (.55 + u * .9), 2.24 - u * .5 + Math.sin(u * 8 + v * 3) * .09 * u, -1.6 + u * 2.3], 14, 10, () => [8, 0, 0, 0], true); }
+  else { // helm, plume, pauldrons and lance
+    ball(0, 2.55, -1.92, .25, .27, .27, 6); ball(0, 2.53, -2.18, .16, .035, .03, 5);
+    rod([[0, 2.78, -1.95, .07], [0, 3.05, -1.7, .12], [0, 2.95, -1.25, .08], [0, 2.7, -.95, .01]], 8, 12); for (const s of [-1, 1]) ball(s * .36, 2.14, -1.78, .17, .15, .19, 6);
+    rod([[.56, 1.5, .1, .06], [.52, 1.7, -2.2, .05], [.5, 2.05, -5.2, .008]], 6, 14);
+    add((u, v) => [.55, 1.56 + u * .02 + (v - .5) * .5 * (1 - u) + Math.sin(u * 7) * .05, .1 + u * 1.3], 8, 4, () => [8, 0, 0, 0], true); }
 }
 let DRAGONS = [];
 function look(c) { return { m: dragonMesh(c), c0: lin(PAL.body[c.body]), c1: lin(PAL.belly[c.belly]), c2: lin(PAL.wing[c.wing]), c3: lin(PAL.mark[c.mark]), c4: lin(PAL.horn[c.horn]), fire: FIRES[c.fire][2] }; }
@@ -1019,6 +1052,11 @@ function animate(r, dt, limp) {
   for (const s of [0, 1]) { const sx = s ? x : -x, t = r.trails[s]; t.unshift([0, 1, 2].map(i => r.p[i] + b.r[i] * sx + b.u[i] * y + b.b[i] * z).concat(limp ? 0 : al)); if (t.length > 40) t.pop(); }
 }
 
+function sparkle(r, dt, drift) {
+  const T = TRAILS[r.cfg.trail || 0]; if (!T[2] || !FXON() || r.trails[0].length < 1) return;
+  for (const t of r.trails) if (Math.random() < dt * (drift ? 34 : 16)) { const p = t[0], h = R.time * 3 + Math.random(), c = T[3] ? [0, .33, .67].map(o => 1 + Math.cos(6.2832 * (h + o))) : T[2]; puff(p[0], p[1], p[2], r.bas.b[0] * drift + (Math.random() - .5) * 2, r.bas.b[1] * drift + (Math.random() - .5) * 2, r.bas.b[2] * drift + (Math.random() - .5) * 2, .8, .4, .08, c[0], c[1], c[2], .95, 1); }
+}
+
 /* ===== Fire, pickups and shoving ===== */
 const mouth = r => { const f = V.norm([r.bas.f[0] + r.bas.r[0] * r.bend * .5, r.bas.f[1] + r.bendP * .3, r.bas.f[2] + r.bas.r[2] * r.bend * .5]); return { p: V.add(r.p, V.add(V.mul(r.bas.f, 7.0), V.add(V.mul(r.bas.u, 1.0), V.mul(r.bas.r, r.bend * 1.2)))), f }; };
 function stepFire(r, dt) {
@@ -1110,7 +1148,7 @@ function stepRace(dt) {
   G.t += dt; if (RUN.trial) { while (!G.me.finish && G.rec.length / 7 <= G.t / STEPG) G.rec.push(...sample(G.me)); stepGhost(dt); } const me = G.me; let pack = 0; for (const r of G.racers) if (r !== me) pack += r.s / 5;
   for (const r of G.racers) { if (r !== me || r.auto || r.finish) think(r, dt); if (r !== me) { const lv = LEVEL[G.level], ref = me.finish ? pack : mix(pack, me.s, .5), gap = ref - r.s; r.pace = r.base * (1 + (gap > 0 ? clamp(gap / 420, 0, 1) * (lv.band + .06) : clamp(gap / 420, -1, 0) * (lv.band + .02))); } stepRacer(r, dt); stepFire(r, dt); if (r.in.item) { r.in.item = false; useItem(r); }
     if (!r.finish && r.s >= FINISH_S) { r.finish = G.t - (r.s - FINISH_S) / r.sp; if (r === me) { if (RUN.trial) finishTrial(); else finishRace(); } } }
-  stepWorld(dt); G.order = G.racers.slice().sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9) || b.s - a.s);
+  sparkle(me, dt, 0); stepWorld(dt); G.order = G.racers.slice().sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9) || b.s - a.s);
   if (me.sp > 78 && !me.finish && FXON()) for (let i = 0; i < 2; i++) if (Math.random() < (me.sp - 70) / 70) { const f = me.bas.f, a = Math.random() * 6.28, q = 6 + Math.random() * 16, p = V.add(CAM.p, V.add(V.mul(f, 45 + Math.random() * 50), V.add(V.mul(CAM.r, Math.cos(a) * q), V.mul(CAM.u, Math.sin(a) * q)))); puff(p[0], p[1], p[2], 0, 0, 0, .35, .035, .035, 1, .95, .9, .5, 1, 2); const z = PUFF.a[PUFF.next]; z.dx = f[0] * 5; z.dy = f[1] * 5; z.dz = f[2] * 5; }
 }
 function finishRace() {
@@ -1154,11 +1192,12 @@ function moveCam(dt) {
 }
 
 /* ===== Saves and settings ===== */
-const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0 }, control: 'stick', stickUp: 'dive', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0, gold: 0, own: null, cup: null, cleared: 0 };
+const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0, rider: 0, trail: 0 }, control: 'stick', stickUp: 'dive', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0, gold: 0, own: null, cup: null, cleared: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(SAVE, s, { dragon: { ...SAVE.dragon, ...s.dragon } }); } catch (e) {}
-{ const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 5, fire: 4 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
+{ const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 9, fire: 4, rider: 4, trail: 6 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
 // Parts and fire cost gold. Whatever a player was already wearing before the shop opened stays theirs.
-const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200 }, POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
+// A number is the price of everything but the first; a list gives each item its own, 0 being free
+const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200, pattern: [0, 0, 0, 0, 0, 500, 800, 900, 900], rider: [0, 400, 700, 900], trail: [0, 400, 400, 400, 400, 900] }, COUNT = { wings: 4, tail: 4, horns: 4, fire: 4, pattern: 9, rider: 4, trail: 6 }, POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
 const CUPS = { rift: { name: 'Rift Cup', courses: [0, 1, 2], won: 'cleared', pay: 1, opens: 'Redstone Canyon, Gullfjord Dusk, the Ember Cup and the Verdant Cup are now open.' },
   verdant: { name: 'Verdant Cup', courses: [4, 1, 2], won: 'verdant', need: 'cleared', pay: 1.5, opens: 'Emerald Gorge is now open for single races.' },
   ember: { name: 'Ember Cup', courses: [3, 1, 2], won: 'ember', need: 'cleared', pay: 1.5, opens: 'Cinderfall Ravine is now open for single races.' } };
@@ -1170,7 +1209,7 @@ for (let i = 0; i < 3; i++) if (SAVE['best' + i]) { SAVE['best_0_' + i] = SAVE['
 if (SAVE.cup && !(LEVEL[SAVE.cup.level] && SAVE.cup.race >= 0 && SAVE.cup.race < cupOf(SAVE.cup).courses.length)) SAVE.cup = null;
 SAVE.name = typeof SAVE.name === 'string' ? SAVE.name.slice(0, 14) : '';
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), myName = () => SAVE.name.trim() || 'You';
-const owns = (k, i) => !PRICE[k] || SAVE.own[k].includes(i);
+const price = (k, i) => Array.isArray(PRICE[k]) ? PRICE[k][i] : i && PRICE[k] || 0, owns = (k, i) => !price(k, i) || SAVE.own[k].includes(i);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 const FXON = () => SAVE.fx, buzz = ms => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(ms); } catch (e) {} };
 
@@ -1278,28 +1317,28 @@ $('setRows').onclick = async e => { const b = e.target.closest('button'); if (!b
 $('setRows').oninput = e => { const k = e.target.dataset.k; if (!k) return; SAVE[k] = +e.target.value; if (k === 'vol') { if (master) master.gain.value = SAVE.vol; if (song) song.volume = SAVE.vol * .6; } store(); };
 
 /* ===== Dragon menu ===== */
-let tab = 0; const TABS = ['Build', 'Colors', 'Pattern', 'Fire'];
+let tab = 0; const TABS = ['Build', 'Colors', 'Pattern', 'Gear', 'Fire'];
 const sw = (k, list, label) => `<h3>${label}</h3><div class="sw">${list.map((c, i) => `<button data-k="${k}" data-v="${i}" style="background:${c}" class="${SAVE.dragon[k] === i ? 'on' : ''}" aria-label="${label} ${i + 1}" aria-pressed="${SAVE.dragon[k] === i}"></button>`).join('')}</div>`;
 // What the dragon shows: its own parts, plus one being tried on
 const shown = () => TRY ? { ...SAVE.dragon, [TRY.k]: TRY.v } : SAVE.dragon;
-const row = (k, i, n, note) => { const on = shown()[k] === i, trying = TRY && TRY.k === k && TRY.v === i, short = PRICE[k] - SAVE.gold; return `<button class="part ${on ? 'on' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${on}">${owns(k, i) ? '' : `<em>${PRICE[k]} gold</em>`}${n}${note ? `<small>${note}</small>` : ''}</button>` + (trying ? `<button class="btn main buy" data-buy="1" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `Need ${short} more gold` : `Buy for ${PRICE[k]} gold`}</button>` : ''); };
+const row = (k, i, n, note) => { const on = shown()[k] === i, trying = TRY && TRY.k === k && TRY.v === i, cost = price(k, i), short = cost - SAVE.gold; return `<button class="part ${on ? 'on' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${on}">${owns(k, i) ? '' : `<em>${cost} gold</em>`}${n}${note ? `<small>${note}</small>` : ''}</button>` + (trying ? `<button class="btn main buy" data-buy="1" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `Need ${short} more gold` : `Buy for ${cost} gold`}</button>` : ''); };
 function drawLab(keep) {
   const o = $('opts'), y = o.scrollTop; $('tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
-  o.innerHTML = [() => `<h3>Name</h3><input id="dname" type="text" maxlength="14" placeholder="Name your dragon" aria-label="Dragon name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(SAVE.name)}">` + ['wings', 'tail', 'horns'].map(k => `<h3>${k[0].toUpperCase() + k.slice(1)}</h3>` + PARTS[k].map((p, i) => row(k, i, p.name, p.note)).join('')).join(''), () => sw('body', PAL.body, 'Scales') + sw('belly', PAL.belly, 'Belly') + sw('wing', PAL.wing, 'Wing sails') + sw('horn', PAL.horn, 'Horns and claws'), () => '<h3>Pattern</h3>' + PATTERNS.map((p, i) => row('pattern', i, p)).join('') + sw('mark', PAL.mark, 'Marking color'), () => '<h3>Breath</h3>' + FIRES.map((f, i) => row('fire', i, `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${f[1]};margin-right:9px;vertical-align:-2px"></span>${f[0]}`)).join('')][tab](); o.scrollTop = keep ? y : 0;
+  o.innerHTML = [() => `<h3>Name</h3><input id="dname" type="text" maxlength="14" placeholder="Name your dragon" aria-label="Dragon name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(SAVE.name)}">` + ['wings', 'tail', 'horns'].map(k => `<h3>${k[0].toUpperCase() + k.slice(1)}</h3>` + PARTS[k].map((p, i) => row(k, i, p.name, p.note)).join('')).join(''), () => sw('body', PAL.body, 'Scales') + sw('belly', PAL.belly, 'Belly') + sw('wing', PAL.wing, 'Wing sails') + sw('horn', PAL.horn, 'Horns and claws'), () => '<h3>Pattern</h3>' + PATTERNS.map((p, i) => row('pattern', i, p, i > 4 ? 'Rare' : '')).join('') + sw('mark', PAL.mark, 'Marking color'), () => '<h3>Rider</h3>' + RIDERS.map((r, i) => row('rider', i, r[0], r[1])).join('') + '<h3>Wing trail</h3>' + TRAILS.map((t, i) => row('trail', i, `<span style="display:inline-block;width:30px;height:8px;border-radius:4px;background:${t[1]};margin-right:9px;vertical-align:1px"></span>${t[0]}`)).join('') + '<p style="margin:8px 0 0;font-size:12px;opacity:.75">A rider\u2019s cloth takes your marking color.</p>', () => '<h3>Breath</h3>' + FIRES.map((f, i) => row('fire', i, `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${f[1]};margin-right:9px;vertical-align:-2px"></span>${f[0]}`)).join('')][tab](); o.scrollTop = keep ? y : 0;
   $('stats').innerHTML = statsOf(shown()).map((v, i) => `<div><span>${STAT_NAMES[i]}</span><i style="--v:${v * 10}%"></i></div>`).join(''); $('gold').textContent = `${SAVE.gold} gold`;
 }
 function relook() { const m = G.me; m.cfg = shown(); m.look = look(m.cfg); store(); drawLab(true); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = +b.dataset.t; TRY = null; relook(); $('opts').scrollTop = 0; } };
 $('opts').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.buy) { const { k, v } = TRY; if (SAVE.gold < PRICE[k]) return; SAVE.gold -= PRICE[k]; SAVE.own[k].push(v); SAVE.dragon[k] = v; TRY = null; sfx.gate(); relook(); return; }
+  if (b.dataset.buy) { const { k, v } = TRY, cost = price(k, v); if (SAVE.gold < cost) return; SAVE.gold -= cost; SAVE.own[k].push(v); SAVE.dragon[k] = v; TRY = null; sfx.gate(); relook(); return; }
   const k = b.dataset.k, v = +b.dataset.v; if (owns(k, v)) { SAVE.dragon[k] = v; TRY = null; } else TRY = { k, v }; relook(); if (k === 'fire') { G.me.demo = 1.3; sfx.breath(1); }
   const buy = $('opts').querySelector('.buy'); if (buy) buy.scrollIntoView({ block: 'nearest' });
 };
 $('opts').oninput = e => { if (e.target.id === 'dname') { SAVE.name = e.target.value; store(); } };
 $('opts').onkeydown = e => { if (e.target.id === 'dname' && e.key === 'Enter') e.target.blur(); };
 $('opts').addEventListener('focusout', e => { if (e.target.id === 'dname') scrollTo(0, 0); }); // iPhones can leave the page nudged up after typing
-$('shuffle').onclick = () => { const q = n => Math.random() * n | 0, d = SAVE.dragon; for (const k in PRICE) d[k] = SAVE.own[k][q(SAVE.own[k].length)]; d.body = q(12); d.belly = q(8); d.wing = q(11); d.mark = q(8); d.horn = q(6); d.pattern = q(5); TRY = null; relook(); };
+$('shuffle').onclick = () => { const q = n => Math.random() * n | 0, d = SAVE.dragon; for (const k in PRICE) { const have = [...Array(COUNT[k]).keys()].filter(i => owns(k, i)); d[k] = have[q(have.length)]; } d.body = q(12); d.belly = q(8); d.wing = q(11); d.mark = q(8); d.horn = q(6); TRY = null; relook(); };
 { let id = null, x = 0, y = 0; canvas.addEventListener('pointerdown', e => { if (G.mode === 'lab') { id = e.pointerId; x = e.clientX; y = e.clientY; canvas.setPointerCapture(id); LAB.spin = false; } }); canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; LAB.yaw -= (e.clientX - x) * .009; LAB.pitch = clamp(LAB.pitch + (e.clientY - y) * .006, -.6, 1.2); x = e.clientX; y = e.clientY; }); canvas.addEventListener('pointerup', () => id = null); }
 $('dragon').addEventListener('pointerdown', e => { if (e.target.id === 'dragHint') return; });
 
@@ -1355,7 +1394,7 @@ function pickQuality() { const phone = matchMedia('(pointer: coarse)').matches; 
 function update(dt) {
   R.time += dt; if (G.mode === 'race') { if (G.pause) return; if (!G.me.auto && !G.me.finish) readInput(dt); stepRace(dt); if (G.done) { G.doneT += dt; if (G.doneT > 3.4 && !G.shown) { G.shown = true; showResults(); } } else G.shown = false; }
   else if (G.mode === 'title') { const m = G.me; m.pace = .9; think(m, dt); m.in.fire = false; m.in.brake = false; stepRacer(m, dt); if (m.s > FINISH_S - 900) { place(m, START_S + 200, 0, 34); CAM.snap = true; } }
-  else if (G.mode === 'lab') { const m = G.me; m.bas = basis(m.yaw, .16, 0); m.p[1] = 30 + Math.sin(R.time * 1.3) * .35; if (m.demo > 0) { m.demo -= dt; m.fire = 1; m.lock = false; } m.in.fire = m.demo > 0; const q = m.sp; m.sp = 0; stepFire(m, dt); m.sp = q; animate(m, dt); }
+  else if (G.mode === 'lab') { const m = G.me; m.bas = basis(m.yaw, .16, 0); m.p[1] = 30 + Math.sin(R.time * 1.3) * .35; if (m.demo > 0) { m.demo -= dt; m.fire = 1; m.lock = false; } m.in.fire = m.demo > 0; const q = m.sp; m.sp = 0; stepFire(m, dt); m.sp = q; animate(m, dt); sparkle(m, dt, 13); }
   stepPuffs(dt); moveCam(dt);
 }
 function frame(now) {
@@ -1389,7 +1428,8 @@ const NEWS = [
   { n: 6, notes: ['Skill boosts: skim low, shave a wall, or thread under arches, bridges and temple gates to fill a meter. A full meter is a burst of speed.',
     'Rivals can do it too.'] },
   { n: 7, notes: ['Time trials: tap Race, then Time trial. Fly alone, and your best run on each course flies beside you as a ghost.',
-    'The progress line is now a map of the course.'] }
+    'The progress line is now a map of the course.'] },
+  { n: 8, notes: ['More to spend gold on, under Your dragon: riders and wing trails in the new Gear tab, and four rare patterns under Pattern.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
