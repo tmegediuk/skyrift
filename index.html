@@ -47,10 +47,16 @@
   .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 
   #levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  #levels button { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 12px; border-radius: 6px; background: rgba(246,238,226,.08); min-height: 92px; vertical-align: top; }
+  #levels button { min-height: 40px; border-radius: 6px; background: rgba(246,238,226,.08); font-weight: 700; }
   #levels button.on { background: var(--gold); color: #26160a; }
-  #levels b { display: block; font-size: 18px; }
-
+  #levelNote, #how { margin: 8px 0; font-size: 13px; opacity: .85; }
+  #events { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #events button { min-height: 58px; padding: 8px 10px; border-radius: 6px; background: rgba(246,238,226,.12); text-align: left; font-weight: 700; }
+  #events button small { display: block; font-weight: 500; font-size: 12px; opacity: .8; }
+  #events .cup { grid-column: span 2; background: var(--gold); color: #26160a; }
+  #events .cup:only-of-type { grid-column: 1 / -1; }
+  #events button:disabled { opacity: .45; cursor: default; }
+  #resNote { margin: -6px 0 8px; font-size: 13px; color: var(--gold); }
   #dragon { justify-content: flex-end; pointer-events: none; }
   #dragon > * { pointer-events: auto; }
   #lab { width: min(390px, 52vw); height: 100%; display: flex; flex-direction: column; background: rgba(19,26,36,.88); border-radius: 10px; overflow: hidden; }
@@ -65,6 +71,9 @@
   .part { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 6px; background: rgba(246,238,226,.08); margin-bottom: 6px; min-height: 48px; }
   .part.on { background: rgba(255,180,84,.24); box-shadow: inset 0 0 0 2px var(--gold); }
   .part small { display: block; opacity: .8; }
+  .part em { float: right; font-style: normal; font-weight: 700; color: var(--gold); margin-left: 8px; }
+  .buy { display: block; width: 100%; margin: -2px 0 10px; text-align: center; } .buy:disabled { opacity: .5; cursor: default; }
+  #gold { align-self: center; font-weight: 700; color: var(--gold); white-space: nowrap; }
   #stats { flex: none; padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; font-size: 13px; background: rgba(0,0,0,.22); }
   #stats div { display: flex; align-items: center; gap: 8px; } #stats span { width: 76px; }
   #stats i { flex: 1; height: 6px; border-radius: 3px; background: rgba(246,238,226,.16); overflow: hidden; }
@@ -110,9 +119,20 @@
   #results td:last-child { text-align: right; }
   #load { flex-direction: column; justify-content: flex-end; gap: 10px; background: linear-gradient(#26364a, #d58a52 78%, #ffcf8d); z-index: 5; }
   #load h1 { font-size: clamp(56px, 21vh, 128px); line-height: .9; } #load div { height: 5px; background: rgba(19,26,36,.3); border-radius: 3px; } #load i { display: block; height: 100%; width: 0; background: var(--paper); border-radius: 3px; }
+  #update { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--t) + 2px); display: none; gap: 4px; z-index: 4; white-space: nowrap; }
+  #update button { min-height: 32px; padding: 5px 12px; border-radius: 6px; background: var(--ice); color: #0d222b; font-weight: 700; font-size: 14px; }
+  #update #updateLater { background: rgba(62,64,70,.92); color: #fff; }
+  #hud.on ~ #update { display: none !important; }
+  #dragon.on ~ #update { left: 25%; }
+  #news { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); z-index: 6; padding: calc(var(--t) + 14px) 20px calc(var(--b) + 14px); }
+  #newsCard { width: 100%; max-width: 440px; max-height: 100%; display: flex; flex-direction: column; padding: 16px 20px; background: #131a24; border: 1px solid rgba(246,238,226,.2); border-radius: 10px; }
+  #newsCard h2 { font-size: 26px; }
+  #newsList { overflow-y: auto; scrollbar-width: none; min-height: 0; margin: 10px 0 14px; padding-left: 20px; touch-action: pan-y; }
+  #newsList li { margin-top: 7px; }
+  #closeNews { flex: none; text-align: center; }
   #turn { position: fixed; inset: 0; z-index: 9; display: none; place-content: center; text-align: center; background: var(--ink); padding: 30px; } #turn svg { margin: 0 auto 16px; }
   @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
-  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 76px; padding: 9px 11px; }
+  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
     #stats { padding: 7px 14px; } #labFoot { padding: 7px 14px; } #results td { padding: 3px 8px; } #title nav { gap: 6px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -150,16 +170,18 @@
 </section>
 
 <section id="setup" class="screen"><div class="sheet">
-  <h2>Gullfjord Run</h2>
+  <h2>Race</h2>
   <div id="levels"></div>
-  <p id="how" style="margin:12px 0 0"></p>
-  <div class="foot"><button class="btn" data-back>Back</button><button class="btn main" id="start">Start race</button></div>
+  <p id="levelNote"></p>
+  <div id="events"></div>
+  <p id="how"></p>
+  <div class="foot"><button class="btn" data-back>Back</button></div>
 </div></section>
 
 <section id="dragon" class="screen">
   <div id="dragHint">Drag to look around</div>
   <div id="lab"><div id="tabs"></div><div id="opts"></div><div id="stats"></div>
-    <div id="labFoot"><button class="btn" id="shuffle">Shuffle</button><button class="btn main" data-back>Done</button></div></div>
+    <div id="labFoot"><span id="gold"></span><button class="btn" id="shuffle">Shuffle</button><button class="btn main" data-back>Done</button></div></div>
 </section>
 
 <section id="settings" class="screen"><div class="sheet"><h2>Settings</h2><div id="setRows"></div><div class="foot"><button class="btn main" id="setDone">Done</button></div></div></section>
@@ -167,10 +189,12 @@
 <section id="paused" class="screen"><div class="sheet" style="width:300px"><h2>Paused</h2>
   <div style="display:grid;gap:8px"><button class="btn main" id="resume">Resume</button><button class="btn" id="restart">Restart race</button><button class="btn" id="pSettings">Settings</button><button class="btn" id="quit">Quit to menu</button></div></div></section>
 
-<section id="results" class="screen"><div class="sheet"><h2 id="resTitle"></h2><table id="resTable"></table>
+<section id="results" class="screen"><div class="sheet"><h2 id="resTitle"></h2><p id="resNote"></p><table id="resTable"></table>
   <div class="foot"><button class="btn" id="resMenu">Menu</button><button class="btn" id="resDragon">Your dragon</button><button class="btn main" id="again">Race again</button></div></div></section>
 
 <section id="load" class="screen on"><h1>Skyrift</h1><p id="loadMsg" style="margin:0">Carving the fjord</p><div><i id="bar"></i></div></section>
+<div id="update" role="status"><button id="updateNow">Update ready · Tap to refresh</button><button id="updateLater" aria-label="Not now">✕</button></div>
+<div id="news" role="dialog" aria-labelledby="newsTitle"><div id="newsCard"><h2 id="newsTitle">What's new</h2><ul id="newsList"></ul><button class="btn main" id="closeNews">Got it</button></div></div>
 <div id="turn"><svg width="84" height="60" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="8" width="78" height="44" rx="7"/><path d="M72 24v12"/></svg><h2 style="font-size:28px">Turn your phone sideways</h2><p>Skyrift flies in landscape.</p></div>
 <script>
 'use strict';
@@ -209,15 +233,8 @@ function vnoise(x, z) {
 function fbm(x, z, o) { let s = 0, a = .5; for (; o--; a *= .5) { s += vnoise(x, z) * a; const t = x * 1.62 + z * 1.18 + 17.3; z = z * 1.62 - x * 1.18 + 5.1; x = t; } return s; }
 function ridge(x, z, o) { let s = 0, a = .5; for (; o--; a *= .5) { const v = 1 - Math.abs(vnoise(x, z)); s += v * v * a; const t = x * 1.62 + z * 1.18 + 9.7; z = z * 1.62 - x * 1.18 + 3.3; x = t; } return s; }
 
-/* ===== The course: a river of air. Each point is x, z, half-width, floor height, cliff height ===== */
+/* ===== Courses: each is a river of air. A point is x, z, half-width, floor height, cliff height; z always falls ===== */
 const STEP = 10;
-const COURSE_POINTS = [
-  [0, 420, 125, -14, 230], [0, -100, 118, -14, 240], [30, -700, 95, -14, 260], [240, -1200, 80, -14, 280], [430, -1700, 72, -14, 290], [350, -2250, 62, -14, 300],
-  [-10, -2620, 58, -14, 290], [-340, -3000, 66, -14, 270], [-430, -3560, 135, -14, 260], [-220, -4120, 120, -14, 270], [90, -4480, 62, -14, 290], [265, -4820, 44, -14, 280],
-  [130, -5140, 40, -14, 270], [290, -5460, 40, -14, 260], [190, -5810, 50, -14, 250], [70, -6180, 62, 34, 210], [-40, -6560, 64, 110, 170], [-200, -6950, 60, 158, 150],
-  [-400, -7300, 64, 92, 200], [-545, -7680, 84, -14, 270], [-880, -8100, 76, -14, 280], [-940, -8620, 70, -14, 280], [-640, -9060, 84, -14, 270], [-330, -9500, 95, -14, 260],
-  [-90, -10000, 112, -14, 240], [0, -10550, 120, -14, 240], [0, -11300, 130, -14, 230]];
-const SHORT_POINTS = [[-545, -7680, 60, -14, 270], [-520, -7960, 30, -14, 280], [-610, -8230, 27, -14, 290], [-500, -8520, 27, -14, 290], [-560, -8800, 34, -14, 280], [-640, -9060, 70, -14, 270]];
 function buildPath(P) {
   const fine = [];
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
@@ -229,8 +246,6 @@ function buildPath(P) {
     while (acc + l - p >= STEP) { p += STEP - acc; acc = 0; const t = p / l; out.push(a.map((v, k) => mix(v, b[k], t))); } acc += l - p; }
   return out;
 }
-const MAIN = { pts: buildPath(COURSE_POINTS), s0: 0, ds: STEP };
-MAIN.len = (MAIN.pts.length - 1) * STEP;
 function segNearest(path, x, z, i0, i1) {
   let bd = 1e12, bi = 0, bt = 0; const P = path.pts; i0 = Math.max(0, i0); i1 = Math.min(P.length - 2, i1);
   for (let i = i0; i <= i1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1]; const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
@@ -238,20 +253,65 @@ function segNearest(path, x, z, i0, i1) {
   const a = P[bi], b = P[bi + 1], side = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
   return { s: path.s0 + (bi + bt) * path.ds, lat: Math.sqrt(bd) * (side < 0 ? -1 : 1), i: bi, t: bt };
 }
-const SHORT = { pts: buildPath(SHORT_POINTS) };
-SHORT.s0 = segNearest(MAIN, -545, -7680, 0, 1e9).s; SHORT.s1 = segNearest(MAIN, -640, -9060, 0, 1e9).s; SHORT.ds = (SHORT.s1 - SHORT.s0) / (SHORT.pts.length - 1);
-const PATHS = [MAIN, SHORT];
 function pathAt(path, s) {
   const P = path.pts, f = clamp((s - path.s0) / path.ds, 0, P.length - 1.001), i = f | 0, t = f - i, a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   return { x: mix(a[0], b[0], t), z: mix(a[1], b[1], t), w: mix(a[2], b[2], t), f: mix(a[3], b[3], t), dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l };
 }
-const START_S = segNearest(MAIN, 0, 40, 0, 1e9).s, FINISH_S = segNearest(MAIN, 0, -10560, 0, 1e9).s;
 const sAt = z => { let lo = 0; for (const p of MAIN.pts) { if (p[1] < z) break; lo++; } return lo * STEP; };
-// Flat shores for villages: middle of stretch, half length, side, depth
-const SHELVES = [[sAt(-620), 260, 1, 95], [sAt(-1500), 170, -1, 70], [sAt(-3650), 300, -1, 100], [sAt(-9650), 280, 1, 100]];
-const STACKS = [];
-[[-3300, 62, 20, 80], [-3480, -66, 26, 110], [-3640, 78, 17, 62], [-3800, -48, 15, 70], [-3930, 70, 24, 120], [-4120, -72, 20, 85], [-8330, 42, 11, 60], [-9330, -58, 18, 85], [-9480, 60, 15, 60], [-1330, -52, 13, 48]].forEach(([z, lat, r, h]) => {
-  const q = pathAt(MAIN, sAt(z)); STACKS.push({ x: q.x - q.dz * lat, z: q.z + q.dx * lat, r, h }); });
+
+/* Looks: everything a shader needs to paint one kind of country */
+const FJORD_LOOK = { sun: [.16, .30, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [1, 1, 1], u: {
+  SUNC: [3.5, 2.31, 1.26], uLow: [.27, .35, .49], uLowS: [.98, .58, .31], uMid: [.30, .37, .52], uMidS: [.78, .53, .42], uTop: [.10, .19, .37], uGlo: [1, .55, .2],
+  uAmbG: [.19, .17, .17], uAmbS: [.33, .42, .60], uRockA: [.045, .045, .052], uRockB: [.33, .295, .27], uRockT: [1.12, .93, .78], uGrassA: [.075, .10, .032], uGrassB: [.24, .19, .06],
+  uTh: [1, 1, 0, .00037], uDeep: [.010, .050, .070], uShal: [.022, .10, .105], uTreeA: [.022, .045, .026], uTreeB: [.075, .085, .03], uLeaf: [.23, .115, .025] } };
+const DESERT_LOOK = { sun: [-.30, .38, -1], cloud: .4, trees: .025, terrace: 1, peaks: 170, puff: [1.05, .80, .62], u: {
+  SUNC: [3.9, 2.35, 1.2], uLow: [.55, .33, .31], uLowS: [1.1, .52, .22], uMid: [.36, .36, .52], uMidS: [.85, .46, .34], uTop: [.08, .17, .41], uGlo: [1, .45, .15],
+  uAmbG: [.25, .13, .09], uAmbS: [.32, .36, .55], uRockA: [.14, .040, .022], uRockB: [.52, .21, .085], uRockT: [1.15, .88, .72], uGrassA: [.13, .10, .035], uGrassB: [.33, .17, .065],
+  uTh: [.3, 0, 1, .00028], uDeep: [.030, .055, .042], uShal: [.085, .115, .070], uTreeA: [.045, .055, .022], uTreeB: [.11, .095, .035], uLeaf: [.14, .09, .03] } };
+const DUSK_LOOK = { sun: [.20, .22, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [.72, .58, .82], u: {
+  ...FJORD_LOOK.u, SUNC: [2.7, 1.35, 1.25], uLow: [.15, .19, .38], uLowS: [.88, .36, .33], uMid: [.17, .19, .42], uMidS: [.55, .27, .45], uTop: [.030, .050, .18], uGlo: [.9, .35, .38],
+  uAmbG: [.14, .11, .17], uAmbS: [.24, .30, .60], uTh: [1, 1, 0, .00040], uDeep: [.008, .030, .068], uShal: [.018, .060, .105] } };
+
+const FJORD = { name: 'Gullfjord Run', place: 'the fjord', look: FJORD_LOOK, falls: 15, showZ: -3250,
+  pts: [[0, 420, 125, -14, 230], [0, -100, 118, -14, 240], [30, -700, 95, -14, 260], [240, -1200, 80, -14, 280], [430, -1700, 72, -14, 290], [350, -2250, 62, -14, 300],
+    [-10, -2620, 58, -14, 290], [-340, -3000, 66, -14, 270], [-430, -3560, 135, -14, 260], [-220, -4120, 120, -14, 270], [90, -4480, 62, -14, 290], [265, -4820, 44, -14, 280],
+    [130, -5140, 40, -14, 270], [290, -5460, 40, -14, 260], [190, -5810, 50, -14, 250], [70, -6180, 62, 34, 210], [-40, -6560, 64, 110, 170], [-200, -6950, 60, 158, 150],
+    [-400, -7300, 64, 92, 200], [-545, -7680, 84, -14, 270], [-880, -8100, 76, -14, 280], [-940, -8620, 70, -14, 280], [-640, -9060, 84, -14, 270], [-330, -9500, 95, -14, 260],
+    [-90, -10000, 112, -14, 240], [0, -10550, 120, -14, 240], [0, -11300, 130, -14, 230]],
+  short: [[-545, -7680, 60, -14, 270], [-520, -7960, 30, -14, 280], [-610, -8230, 27, -14, 290], [-500, -8520, 27, -14, 290], [-560, -8800, 34, -14, 280], [-640, -9060, 70, -14, 270]],
+  shelves: [[-620, 260, 1, 95], [-1500, 170, -1, 70], [-3650, 300, -1, 100], [-9650, 280, 1, 100]],
+  stacks: [[-3300, 62, 20, 80], [-3480, -66, 26, 110], [-3640, 78, 17, 62], [-3800, -48, 15, 70], [-3930, 70, 24, 120], [-4120, -72, 20, 85], [-8330, 42, 11, 60], [-9330, -58, 18, 85], [-9480, 60, 15, 60], [-1330, -52, 13, 48]],
+  bridges: [[-2380, 66], [-7560, 78]], arches: [[-2820, 66, 13], [-4760, 60, 12], [-5330, 56, 11], [-6760, 62, 12], [-8000, 62, 12]],
+  ships: [[-520, 55, .3], [-900, -45, -.4], [-3560, 20, 1.1], [-3990, -84, .5], [-9760, 62, .2], [-10200, -60, 2.9]],
+  gates: [-1050, -3180, -5620, -7150, -9250], orbs: [-330, -1560, -2560, -3700, -4420, -5900, -7000, -7820, -8800, -9620] };
+const CANYON = { name: 'Redstone Canyon', place: 'the canyon', look: DESERT_LOOK, falls: 3, showZ: -2650,
+  pts: [[0, 420, 110, -14, 230], [0, -100, 100, -14, 250], [-80, -600, 70, -14, 280], [-350, -1050, 55, -14, 300], [-420, -1600, 44, -14, 310], [-220, -2100, 50, -14, 300],
+    [150, -2450, 70, -14, 270], [420, -2900, 46, -14, 300], [360, -3450, 38, -14, 320], [120, -3900, 52, -14, 310], [-200, -4300, 120, -14, 250], [-260, -4900, 130, -14, 240],
+    [-40, -5400, 56, -14, 290], [220, -5800, 40, -14, 320], [150, -6300, 44, 30, 260], [-150, -6700, 50, 115, 180], [-380, -7150, 60, 58, 240], [-420, -7650, 80, -14, 280],
+    [-750, -8050, 70, -14, 280], [-820, -8600, 60, -14, 290], [-520, -9000, 66, -14, 290], [-220, -9450, 56, -14, 290], [-20, -9950, 90, -14, 260], [0, -10550, 110, -14, 240], [0, -11300, 120, -14, 230]],
+  short: [[-420, -7650, 55, -14, 280], [-380, -7950, 28, -14, 300], [-480, -8250, 25, -14, 300], [-370, -8550, 25, -14, 300], [-420, -8800, 30, -14, 300], [-520, -9000, 60, -14, 290]],
+  shelves: [], ships: [],
+  stacks: [[-520, 40, 16, 90], [-2400, -40, 18, 120], [-2560, 34, 13, 80], [-4350, -60, 24, 130], [-4520, 55, 18, 95], [-4680, -20, 14, 70], [-4840, 68, 26, 150], [-5000, -64, 20, 110], [-9990, 48, 17, 90]],
+  bridges: [[-1100, 70], [-5450, 74], [-9300, 68]], arches: [[-700, 70, 13], [-1750, 62, 10], [-3150, 58, 10], [-3650, 56, 9], [-5850, 58, 9], [-6700, 62, 11], [-8100, 66, 12], [-9650, 66, 12]],
+  gates: [-900, -2250, -4050, -5620, -7150, -9150], orbs: [-330, -1350, -2600, -3400, -4600, -5150, -6000, -7480, -8900, -10100] };
+// The fjord flown from the far end, at dusk
+function mirrored(C, name, look) {
+  const fz = z => -10880 - z, flip = P => P.slice().reverse().map(p => [p[0], fz(p[1]), p[2], p[3], p[4]]), f = L => L.map(e => [fz(e[0]), ...e.slice(1)]);
+  return { ...C, name, look, showZ: fz(C.showZ), pts: flip(C.pts), short: flip(C.short), shelves: f(C.shelves), stacks: f(C.stacks), bridges: f(C.bridges), arches: f(C.arches), ships: f(C.ships), gates: C.gates.map(fz), orbs: C.orbs.map(fz) };
+}
+const COURSES = [FJORD, CANYON, mirrored(FJORD, 'Gullfjord Dusk', DUSK_LOOK)];
+let CUR = null, TH = FJORD_LOOK, MAIN, SHORT, PATHS, START_S, FINISH_S, SHELVES, STACKS;
+function setCourse(C) {
+  CUR = C; TH = C.look;
+  MAIN = { pts: buildPath(C.pts), s0: 0, ds: STEP }; MAIN.len = (MAIN.pts.length - 1) * STEP;
+  SHORT = { pts: buildPath(C.short) }; const a = C.short[0], b = C.short[C.short.length - 1];
+  SHORT.s0 = segNearest(MAIN, a[0], a[1], 0, 1e9).s; SHORT.s1 = segNearest(MAIN, b[0], b[1], 0, 1e9).s; SHORT.ds = (SHORT.s1 - SHORT.s0) / (SHORT.pts.length - 1);
+  PATHS = [MAIN, SHORT];
+  START_S = segNearest(MAIN, 0, 40, 0, 1e9).s; FINISH_S = segNearest(MAIN, 0, -10560, 0, 1e9).s;
+  SHELVES = C.shelves.map(([z, half, side, depth]) => [sAt(z), half, side, depth]);
+  STACKS = C.stacks.map(([z, lat, r, h]) => { const q = pathAt(MAIN, sAt(z)); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat, r, h }; });
+  SUN.splice(0, 3, ...V.norm(TH.sun));
+}
 
 /* ===== Ground height ===== */
 const nearCells = new Map();
@@ -277,7 +337,9 @@ function groundRaw(x, z) {
   if (f > -10) h += fbm(x * .03, z * .03, 3) * 6;
   if (d > 0) { const e = d - shelf; h += Math.min(d, shelf) * .11;
     if (e > 0) { const crag = ridge(x * .012 + 3, z * .012, 4), big = ridge(x * .0023, z * .0023, 4); const wall = sstep(0, 74, e) * .62 + sstep(40, 210, e) * .38;
-      h += wall * H * (.62 + crag * .62) + sstep(90, 520, e) * big * 430 - sstep(20, 90, e) * (1 - crag) * 34; } }
+      let up = wall * H * (.62 + crag * .62) - sstep(20, 90, e) * (1 - crag) * 34;
+      if (TH.terrace) { const k = up / 46, step = Math.floor(k); up = mix(up, (step + sstep(.55, .95, k - step)) * 46, .8); }
+      h += up + sstep(90, 520, e) * big * TH.peaks; } }
   for (const k of STACKS) h = Math.max(h, stack(k, x, z));
   return h;
 }
@@ -308,7 +370,7 @@ async function buildGround(progress) {
     if (j) for (let i = 1; i < MAP.nx; i++) { const k = j * MAP.nx + i; if (MAP.h[k] !== MAP.h[k]) MAP.h[k] = (MAP.h[k - 1] + MAP.h[k - MAP.nx]) / 2; }
     await tick(j / MAP.nz * .4); }
   const want = []; for (let i = -9; i < 7; i++) for (let j = -50; j < 5; j++) { const L = nearList((i + .5) * TILE, (j + .5) * TILE), d = Math.min(L[1], L[3]); if (d < 340) want.push([i, j, 40]); else if (d < 1000) want.push([i, j, 10]); }
-  for (const n of [40, 10]) for (const st of n === 40 ? [1, 2, 4] : [1, 2]) TERRA.idx[n + '_' + st] = tileIndex(n, st);
+  for (const n of [40, 10]) for (const st of n === 40 ? [1, 2, 4] : [1, 2]) if (!TERRA.idx[n + '_' + st]) TERRA.idx[n + '_' + st] = tileIndex(n, st);
   let k = 0; for (const [i, j, n] of want) { makeTile(i, j, n); await tick(.4 + .6 * ++k / want.length); }
 }
 function tileIndex(n, st) {
@@ -323,8 +385,9 @@ function putVert(dv, o, x, y, z, n, sun, ao) {
   dv.setFloat32(o, x, true); dv.setFloat32(o + 4, y, true); dv.setFloat32(o + 8, z, true);
   dv.setUint8(o + 12, (n[0] * .5 + .5) * 255); dv.setUint8(o + 13, (n[1] * .5 + .5) * 255); dv.setUint8(o + 14, (n[2] * .5 + .5) * 255); dv.setUint8(o + 15, sun * 255); dv.setUint8(o + 16, ao * 255);
 }
+const GC = [], gbuf = () => { const b = gl.createBuffer(); GC.push(['deleteBuffer', b]); return b; }, gvao = () => { const v = gl.createVertexArray(); GC.push(['deleteVertexArray', v]); return v; };
 function groundVAO(data) {
-  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const vao = gvao(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, VSIZE, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, VSIZE, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, VSIZE, 16); return vao;
 }
@@ -337,7 +400,7 @@ function makeTile(ti, tj, n) {
     const x = X + i * c, z = Z + j * c, sun = drop ? 1 : sunSeen(x, y + 2, z); let ao = 1; if (n === 40) { const r = 32; const av = (mapH(x + r, z) + mapH(x - r, z) + mapH(x, z + r) + mapH(x, z - r)) / 4; ao = clamp(.78 - (av - y) / 70, .22, 1); } else ao = .8;
     putVert(dv, o, x, y - drop, z, nor, sun, ao); return l; };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * VSIZE, up = vert(o, i, j, 0), y = h[(j + 1) * W + i + 1];
-    if (n === 40 && up > .66 && y > 3.5 && y < 190 && trees.length < 900) { const den = fbm((X + i * c) * .012, (Z + j * c) * .012, 2) + .16; if (den > 0 && rand() < den * 1.3) { const x = X + (i + rand() - .5) * c, z = Z + (j + rand() - .5) * c; trees.push(x, 0, z, 5 + rand() * 8); } } }
+    if (n === 40 && up > .66 && y > 3.5 && y < 190 && trees.length < 900) { const den = fbm((X + i * c) * .012, (Z + j * c) * .012, 2) + .16; if (den > 0 && rand() < den * 1.3 * TH.trees) { const x = X + (i + rand() - .5) * c, z = Z + (j + rand() - .5) * c; trees.push(x, 0, z, 5 + rand() * 8); } } }
   for (let i = 0; i < N; i++) { const S = N * N; vert((S + i) * VSIZE, i, 0, 25); vert((S + N + i) * VSIZE, i, n, 25); vert((S + 2 * N + i) * VSIZE, 0, i, 25); vert((S + 3 * N + i) * VSIZE, n, i, 25); }
   for (let i = 0; i < trees.length; i += 4) trees[i + 1] = heightAt(trees[i], trees[i + 2]) - .6;
   TERRA.chunks.push({ vao: groundVAO(dv.buffer), n, c: [X + TILE / 2, (lo + hi) / 2, Z + TILE / 2], r: Math.hypot(170, (hi - lo) / 2 + 25), trees: trees.length ? treeVAO(new Float32Array(trees)) : null, nt: trees.length / 4 });
@@ -350,20 +413,20 @@ const HDR = gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uCam, uSun; uniform float uTime, uClip; uniform sampler2D uNoise;
-const vec3 SUNC = vec3(1.0, .66, .36) * 3.5;
+uniform vec3 SUNC, uLow, uLowS, uMid, uMidS, uTop, uGlo, uAmbG, uAmbS, uRockA, uRockB, uRockT, uGrassA, uGrassB, uDeep, uShal, uTreeA, uTreeB, uLeaf; uniform vec4 uTh;
 vec3 haze(vec3 d) {
   float s = max(dot(d, uSun), 0.), y = max(d.y, 0.);
-  vec3 low = mix(vec3(.27, .35, .49), vec3(.98, .58, .31), .10 + .90 * pow(s, 2.2));
-  vec3 mid = mix(vec3(.30, .37, .52), vec3(.78, .53, .42), pow(s, 2.));
-  vec3 c = mix(low, mid, smoothstep(0., .26, y)); c = mix(c, vec3(.10, .19, .37), smoothstep(.12, .95, y));
-  return c + vec3(1., .55, .2) * (pow(s, 9.) * .30 + pow(s, 60.) * .55);
+  vec3 low = mix(uLow, uLowS, .10 + .90 * pow(s, 2.2));
+  vec3 mid = mix(uMid, uMidS, pow(s, 2.));
+  vec3 c = mix(low, mid, smoothstep(0., .26, y)); c = mix(c, uTop, smoothstep(.12, .95, y));
+  return c + uGlo * (pow(s, 9.) * .30 + pow(s, 60.) * .55);
 }
 vec3 fog(vec3 c, vec3 p) {
   vec3 v = p - uCam; float l = length(v); vec3 d = v / max(l, .001);
-  float h = exp(-max(min(p.y, uCam.y) , 0.) / 210.), a = 1. - exp(-pow(l * .00037 * (.4 + h), 1.25));
+  float h = exp(-max(min(p.y, uCam.y) , 0.) / 210.), a = 1. - exp(-pow(l * uTh.w * (.4 + h), 1.25));
   return mix(c, haze(vec3(d.x, max(d.y, .02), d.z)), clamp(a, 0., 1.));
 }
-vec3 ambient(vec3 n) { return mix(vec3(.19, .17, .17), vec3(.33, .42, .60), n.y * .5 + .5) + vec3(.34, .19, .09) * max(dot(n, vec3(uSun.x, 0., uSun.z)), 0.); }
+vec3 ambient(vec3 n) { return mix(uAmbG, uAmbS, n.y * .5 + .5) + vec3(.34, .19, .09) * max(dot(n, vec3(uSun.x, 0., uSun.z)), 0.); }
 `;
 const SH = {
 ground: [`layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aE; uniform mat4 uVP; out vec3 vP; out vec4 vN; out float vA;
@@ -377,11 +440,12 @@ void main(){ if(vP.y<uClip) discard;
  vec3 g=w.x*vec3(0.,q.y,q.x)+w.z*vec3(q.x,q.y,0.)+w.y*vec3(q.x,0.,q.y), g2=w.x*vec3(0.,q2.y,q2.x)+w.z*vec3(q2.x,q2.y,0.)+w.y*vec3(q2.x,0.,q2.y);
  float near=exp(-dist*.004); vec3 m=normalize(n-g*2.7-g2*(2.4*near));
  float broad=texture(uNoise,vP.xz*.0021).a, band=texture(uNoise,vec2(vP.y*.011+broad*.4,.37)).b;
- vec3 rock=mix(vec3(.045,.045,.052),vec3(.33,.295,.27),clamp(k.b*.8+(k2.b-.45)*.75*near+band*.4-.30,0.,1.)); rock=mix(rock,rock*vec3(1.12,.93,.78),broad);
+ vec3 rock=mix(uRockA,uRockB,clamp(k.b*.8+(k2.b-.45)*.75*near+band*.4-.30,0.,1.)); rock=mix(rock,rock*uRockT,broad);
+ float st=texture(uNoise,vec2(vP.y*.031+broad*.22,.71)).a; rock=mix(rock,rock*mix(vec3(.50,.36,.34),vec3(1.55,1.30,.98),smoothstep(.34,.66,st)),uTh.z);
  float flatn=n.y+(k.b-.5)*.32;
- float grass=smoothstep(.60,.76,flatn)*(1.-smoothstep(150.,215.,vP.y+broad*60.));
- vec3 gc=mix(vec3(.075,.10,.032),vec3(.24,.19,.06),clamp(k.a*.9+k2.b*.4-.2,0.,1.)); vec3 al=mix(rock,gc,grass);
- float snow=smoothstep(.50,.66,n.y+(k.b-.5)*.5)*smoothstep(165.,235.,vP.y+(broad-.5)*90.); al=mix(al,vec3(.78,.82,.90),snow); m=normalize(mix(m,n,snow*.6));
+ float grass=smoothstep(.60,.76,flatn)*(1.-smoothstep(150.,215.,vP.y+broad*60.))*uTh.x;
+ vec3 gc=mix(uGrassA,uGrassB,clamp(k.a*.9+k2.b*.4-.2,0.,1.)); vec3 al=mix(rock,gc,grass);
+ float snow=smoothstep(.50,.66,n.y+(k.b-.5)*.5)*smoothstep(165.,235.,vP.y+(broad-.5)*90.)*uTh.y; al=mix(al,vec3(.78,.82,.90),snow); m=normalize(mix(m,n,snow*.6));
  float wet=1.-smoothstep(.5,4.5,vP.y+k2.b*2.); al*=mix(1.,.38,wet);
  float cav=mix(1.,smoothstep(.05,.55,k.b)*.8+.35,1.-snow*.7);
  float nl=max(dot(m,uSun),0.); vec3 L=SUNC*nl*vN.w+ambient(m)*vA*cav;
@@ -396,7 +460,7 @@ tree: [`layout(location=0) in vec4 aV; layout(location=1) in vec4 aI; uniform ma
 void main(){ float r=fract(aI.x*3.7+aI.z*1.3), s=aI.w; vec3 p=vec3(aV.x*(.8+r*.4),aV.y,aV.z*(.8+r*.4))*s; float a=r*6.28; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a)); p.xz=R*p.xz;
  vP=p+aI.xyz; vN=normalize(vec3(R*aV.xz*2.4,.75)).xzy; vH=aV.w; vR=r; gl_Position=uVP*vec4(vP,1.); }`,
 `in vec3 vP; in vec3 vN; in float vH; in float vR; out vec4 o;
-void main(){ if(vP.y<uClip) discard; vec3 n=normalize(vN); vec3 al=mix(vec3(.022,.045,.026),vec3(.075,.085,.03),vR*.7+vH*.3); if(vR>.9) al=vec3(.23,.115,.025);
+void main(){ if(vP.y<uClip) discard; vec3 n=normalize(vN); vec3 al=mix(uTreeA,uTreeB,vR*.7+vH*.3); if(vR>.9) al=uLeaf;
  vec3 L=SUNC*(max(dot(n,uSun)*.7+.3,0.))*.55*vH+ambient(n)*(.3+.7*vH); o=vec4(fog(al*L,vP),1.); }`],
 sky: [`layout(location=0) in vec2 aP; uniform mat4 uInv; out vec3 vD; void main(){ vec4 a=uInv*vec4(aP,1.,1.); vD=a.xyz/a.w; gl_Position=vec4(aP,1.,1.); }`,
 `in vec3 vD; out vec4 o;
@@ -414,7 +478,7 @@ void main(){ vec3 v=uCam-vP; float d=length(v); vec3 V=v/d; vec2 p=vP.xz;
  float bl=length((p-uBlob.xy)/max(uBlob.w,1.)); shade*=1.-uBlob.z*(1.-smoothstep(.4,1.,bl));
  float F=.03+.97*pow(1.-max(dot(n,V),0.),5.); vec3 R=reflect(-V,n); R.y=abs(R.y);
  vec3 rf=haze(R); if(uHasRefl>.5){ vec2 uv=gl_FragCoord.xy/uRes+n.xz*vec2(.28,.36)*clamp(40./d+.25,0.,1.); rf=min(texture(uRefl,clamp(uv,.002,.998)).rgb,vec3(2.4)); }
- vec3 deep=mix(vec3(.010,.050,.070),vec3(.022,.10,.105),smoothstep(-10.,2.,mp.r*32.-16.))*(.5+.8*shade);
+ vec3 deep=mix(uDeep,uShal,smoothstep(-10.,2.,mp.r*32.-16.))*(.5+.8*shade);
  vec3 H=normalize(V+uSun); float nh=max(dot(n,H),0.); vec3 c=mix(deep,rf,clamp(F*1.05+.05,0.,1.));
  c+=SUNC*(pow(nh,420.)*4.5+pow(nh,70.)*.15)*shade;
  float fn=texture(uNoise,p*.05+uTime*.01).b, foam=smoothstep(-5.5,.5,mp.r*32.-16.+fn*5.+sin(uTime*.9+mp.r*60.)*.7-2.)*smoothstep(.35,.7,fn+.12);
@@ -498,7 +562,7 @@ function compile() {
     const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } PR[k] = { p, u }; }
 }
 let P; // current program
-function use(k, vp, cam, clip) { P = PR[k]; gl.useProgram(P.p); const u = P.u; if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uSun) gl.uniform3fv(u.uSun, SUN); if (u.uTime) gl.uniform1f(u.uTime, R.time % 4000); if (u.uClip) gl.uniform1f(u.uClip, clip); if (u.uNoise) gl.uniform1i(u.uNoise, 0); return u; }
+function use(k, vp, cam, clip) { P = PR[k]; gl.useProgram(P.p); const u = P.u; if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uCam) gl.uniform3fv(u.uCam, cam); if (u.uSun) gl.uniform3fv(u.uSun, SUN); if (u.uTime) gl.uniform1f(u.uTime, R.time % 4000); if (u.uClip) gl.uniform1f(u.uClip, clip); if (u.uNoise) gl.uniform1i(u.uNoise, 0); for (const n in TH.u) if (u[n]) gl['uniform' + TH.u[n].length + 'fv'](u[n], TH.u[n]); return u; }
 const TEX = {};
 function makeTextures() {
   const N = 256, per = (x, z, p, s) => { const ix = Math.floor(x), iz = Math.floor(z); let fx = x - ix, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz); const m = v => (v % p + p) % p, H = (a, b) => hash2(m(a) + s, m(b) + s * 3);
@@ -554,7 +618,7 @@ function makeMeshes() {
   MESH.puffBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.puffBuf); gl.bufferData(gl.ARRAY_BUFFER, PUFF.data.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i + 1, 1); }
   MESH.trail = gl.createVertexArray(); gl.bindVertexArray(MESH.trail); MESH.trailBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.trailBuf); gl.bufferData(gl.ARRAY_BUFFER, 4 * 4 * 2 * 40, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 12); gl.bindVertexArray(null);
 }
-function treeVAO(d) { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.treeBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null); return v; }
+function treeVAO(d) { const v = gvao(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.treeBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null); return v; }
 
 /* ===== Particles ===== */
 const PUFF = { max: 1500, n: 0, data: new Float32Array(1900 * 12), a: [] , next: 0 };
@@ -587,7 +651,7 @@ function drawWorld(vp, inv, cam, refl) {
 }
 function drawPuffs(vp, cam, clip, refl) {
   const D = PUFF.data; let n = 0; const put = (x, y, z, s, r, g, b, a, d0, d1, d2, k) => { const o = n++ * 12; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = s; D[o + 4] = r; D[o + 5] = g; D[o + 6] = b; D[o + 7] = a; D[o + 8] = d0; D[o + 9] = d1; D[o + 10] = d2; D[o + 11] = k; };
-  if (!refl) { const cl = []; for (const c of CLOUDS) { const d = Math.hypot(c[0] - cam[0], c[2] - cam[2]); if (d < 1700) { c.d = d; cl.push(c); } } cl.sort((a, b) => b.d - a.d); for (const c of cl.slice(-300)) { const v = V.norm(V.sub(c, cam)), s = Math.pow(Math.max(0, V.dot(v, SUN)), 3), f = c[4] * (1 - sstep(1200, 1700, c.d)); put(c[0], c[1], c[2], c[3], mix(.50, 1.5, s) * f, mix(.47, .92, s) * f, mix(.54, .60, s) * f, f, c[5], .35, 0, 1); } }
+  if (!refl) { const cl = []; for (const c of CLOUDS) { const d = Math.hypot(c[0] - cam[0], c[2] - cam[2]); if (d < 1700) { c.d = d; cl.push(c); } } cl.sort((a, b) => b.d - a.d); for (const c of cl.slice(-300)) { const v = V.norm(V.sub(c, cam)), s = Math.pow(Math.max(0, V.dot(v, SUN)), 3), f = c[4] * (1 - sstep(1200, 1700, c.d)); put(c[0], c[1], c[2], c[3], mix(.50, 1.5, s) * f * TH.puff[0], mix(.47, .92, s) * f * TH.puff[1], mix(.54, .60, s) * f * TH.puff[2], f, c[5], .35, 0, 1); } }
   for (const p of PUFF.a) if (p.life > 0 && n < 1890) { const t = 1 - p.life / p.max, a = p.al * Math.min(1, t * 8) * (1 - t) * (1.2 - .2 * t), s = mix(p.s0, p.s1, t); if (p.kind === 2) put(p.x, p.y, p.z, s, p.r * a, p.g * a, p.b * a, a * (1 - p.add), p.dx, p.dy, p.dz, 2); else put(p.x, p.y, p.z, s, p.r * a, p.g * a, p.b * a, a * (1 - p.add), p.rot + t, 0, 0, p.kind); }
   if (!n) return; const u = use('puff', vp, cam, clip); gl.uniform3fv(u.uR, CAM.r); gl.uniform3fv(u.uU, CAM.u); gl.bindVertexArray(MESH.puff); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.puffBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 12); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
 }
@@ -716,7 +780,7 @@ function solidBuilder() {
   const box = (o, x, y, z, hx, hy, hz, col, em = 0) => { const p = (i, j, k) => [0, 1, 2].map(q => o[q] + x[q] * hx * i + y[q] * hy * j + z[q] * hz * k); for (const s of [-1, 1]) { quad(p(s, -1, -1), p(s, 1, -1), p(s, 1, 1), p(s, -1, 1), col, em, V.mul(x, s)); quad(p(-1, s, -1), p(1, s, -1), p(1, s, 1), p(-1, s, 1), col, em, V.mul(y, s)); quad(p(-1, -1, s), p(1, -1, s), p(1, 1, s), p(-1, 1, s), col, em, V.mul(z, s)); } };
   const beam = (a, b, r, col, em = 0) => { const y = V.norm(V.sub(b, a)), x = V.norm(V.cross(y, Math.abs(y[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), z = V.cross(x, y); box(V.mix(a, b, .5), x, y, z, r, V.len(V.sub(b, a)) / 2, r, col, em); };
   const done = () => { if (!D.length) return; const f = new Float32Array(D), n = D.length / 10; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < D.length; i += 10) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], D[i + k]); hi[k] = Math.max(hi[k], D[i + k]); }
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([l, s, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null);
+    const vao = gvao(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([l, s, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 40, o); }); gl.bindVertexArray(null);
     const c = V.mix(lo, hi, .5); PROPS.solid.push({ vao, n, c, r: V.len(V.sub(hi, c)), lit: .25 + .75 * sunSeen(c[0], c[1] + 8, c[2]) }); };
   return { quad, tri, box, beam, done };
 }
@@ -739,7 +803,7 @@ function arch(s, H, R0, path = MAIN) {
   const F = frameAt(s, 0, path), W = F.w + 16, base = F.fl, c = a => pt(F, -Math.cos(a) * W, base - 8 + Math.sin(a) * (H + 8), Math.sin(a * 2.3 + s) * 7), nu = 44, nv = 16, dv = new DataView(new ArrayBuffer((nu + 1) * (nv + 1) * VSIZE)), I = [];
   const f = (u, v) => { const a = u * Math.PI, p = c(a), q = c(a + .01), d = V.norm(V.sub(q, p)), k = V.cross(d, F.f), b = v * 6.28318, thick = R0 * (1.25 - .35 * Math.sin(a)), r = thick * (1 + fbm(u * 9 + s, Math.cos(b) * 1.5 + 4, 3) * .75 + fbm(Math.sin(b) * 1.5, u * 9 + s, 3) * .5); return [0, 1, 2].map(i => p[i] + (F.f[i] * Math.cos(b) * .9 + k[i] * Math.sin(b)) * r); };
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = f(u, v), n0 = V.norm(V.cross(V.sub(f(u + .005, v), f(u - .005, v)), V.sub(f(u, v + .02), f(u, v - .02)))), o = V.sub(p, c(u * Math.PI)), n = V.dot(n0, o) < 0 ? V.mul(n0, -1) : n0; putVert(dv, (i * (nv + 1) + j) * VSIZE, ...p, n, sunSeen(...p), .8); if (i < nu && j < nv) { const k = i * (nv + 1) + j; I.push(k, k + nv + 1, k + 1, k + 1, k + nv + 1, k + nv + 2); } }
-  const vao = groundVAO(dv.buffer); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.bindVertexArray(null); PROPS.rock.push({ vao, n: I.length, c: pt(F, 0, base + H / 2), r: W + H });
+  const vao = groundVAO(dv.buffer); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.bindVertexArray(null); PROPS.rock.push({ vao, n: I.length, c: pt(F, 0, base + H / 2), r: W + H });
   for (let i = 0; i < 12; i++) capsule(s, c(i / 12 * Math.PI), c((i + 1) / 12 * Math.PI), R0 * .95); ARCHES.push({ s, y: base + H * .42, path });
 }
 function house(B, x, z, yaw, big, rand) {
@@ -754,18 +818,18 @@ function ship(s, lat, turn) {
   B.box(o(0, 5.2, 11.2), r, UP, f, .3, .4, .4, [1, .55, .2], 1); B.done();
 }
 function buildProps() {
-  bridge(START_S + 330, 74, true); bridge(sAt(-2380), 66); bridge(sAt(-7560), 78); bridge(FINISH_S, 66, true);
-  arch(sAt(-2820), 66, 13); arch(sAt(-4760), 60, 12); arch(sAt(-5330), 56, 11); arch(sAt(-6760), 62, 12); arch(sAt(-8000), 62, 12); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .34, 58, 9, SHORT); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .66, 54, 9, SHORT);
+  const C = CUR; bridge(START_S + 330, 74, true); for (const [z, y] of C.bridges) bridge(sAt(z), y); bridge(FINISH_S, 66, true);
+  for (const [z, H, r] of C.arches) arch(sAt(z), H, r); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .34, 58, 9, SHORT); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .66, 54, 9, SHORT);
   const rand = rng(77); for (const e of SHELVES) { let B = solidBuilder(), n = 0; for (let i = 0; i < 260 && n < 34; i++) { const s = e[0] + (rand() * 2 - 1) * e[1] * .8, q = pathAt(MAIN, s), lat = e[2] * (q.w + 4 + rand() * e[3] * .85), F = frameAt(s, lat), y = heightAt(F.p[0], F.p[2]), y2 = heightAt(F.p[0] + 6, F.p[2] + 6); if (y < 3 || y > 26 || Math.abs(y - y2) > 2.6) continue; house(B, F.p[0], F.p[2], F.yaw + (rand() - .5) * .8 + (rand() < .5 ? 1.57 : 0), n === 5, rand); n++; } B.done(); }
-  ship(sAt(-520), 55, .3); ship(sAt(-900), -45, -.4); ship(sAt(-3560), 20, 1.1); ship(sAt(-3990), -84, .5); ship(sAt(-9760), 62, .2); ship(sAt(-10200), -60, 2.9);
+  for (const [z, lat, turn] of C.ships) ship(sAt(z), lat, turn);
   // waterfalls follow the ground up from the shore
-  const D = []; const rnd = rng(5); let tries = 0; while (PROPS.falls.length < 15 && tries++ < 700) { const s = 300 + rnd() * (FINISH_S - 200), sd = rnd() < .5 ? -1 : 1, F = frameAt(s), pts = []; if (F.fl > 5) continue; for (let l = F.w * .5; l < F.w + 260; l += 5) { const p = pt(F, sd * l, 0), y = heightAt(p[0], p[2]); if (y > -1) pts.push([p[0], y + 1.6, p[2]]); if (y > 150) break; }
+  const D = []; const rnd = rng(5); let tries = 0; while (PROPS.falls.length < CUR.falls && tries++ < 700) { const s = 300 + rnd() * (FINISH_S - 200), sd = rnd() < .5 ? -1 : 1, F = frameAt(s), pts = []; if (F.fl > 5) continue; for (let l = F.w * .5; l < F.w + 260; l += 5) { const p = pt(F, sd * l, 0), y = heightAt(p[0], p[2]); if (y > -1) pts.push([p[0], y + 1.6, p[2]]); if (y > 150) break; }
     if (pts.length < 6 || pts[pts.length - 1][1] < 140 || pts.length > 30 || PROPS.falls.some(f => Math.abs(f.s - s) < 330)) continue; const o = D.length / 5, w = 4 + rnd() * 5; let run = 0; const at = (i, e) => { const k = w * (1.35 - .5 * i / pts.length); return [pts[i][0] + F.f[0] * k * e, Math.max(pts[i][1], .4), pts[i][2] + F.f[2] * k * e]; };
     for (let i = pts.length - 1; i; i--) { const l = V.len(V.sub(pts[i], pts[i - 1])), a = at(i, -1), b = at(i, 1), c = at(i - 1, -1), d = at(i - 1, 1); D.push(...a, 0, -run, ...b, 1, -run, ...c, 0, -run - l, ...b, 1, -run, ...d, 1, -run - l, ...c, 0, -run - l); run += l; }
     PROPS.falls.push({ s, o, n: D.length / 5 - o, c: V.mix(pts[0], pts[pts.length - 1], .5), r: 130, base: pts[0] }); }
-  const vao = PROPS.fall.vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindVertexArray(null);
+  const vao = PROPS.fall.vao = gvao(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindVertexArray(null);
   // drifting cloud along the walls
-  for (let s = 500; s < MAIN.len - 300; s += 170) { if (rnd() < .35) continue; const q = pathAt(MAIN, s), sd = rnd() < .5 ? -1 : 1, F = frameAt(s, sd * (q.w * (.75 + rnd() * .5) + 12)), y = Math.max(0, q.f) + 55 + rnd() * 110; for (let k = 0; k < 9; k++) CLOUDS.push([F.p[0] + (rnd() - .5) * 75, y + (rnd() - .5) * 16, F.p[2] + (rnd() - .5) * 75, 13 + rnd() * 20, .16 + rnd() * .2, rnd() * 6]); }
+  for (let s = 500; s < MAIN.len - 300; s += 170) { if (rnd() > .65 * TH.cloud) continue; const q = pathAt(MAIN, s), sd = rnd() < .5 ? -1 : 1, F = frameAt(s, sd * (q.w * (.75 + rnd() * .5) + 12)), y = Math.max(0, q.f) + 55 + rnd() * 110; for (let k = 0; k < 9; k++) CLOUDS.push([F.p[0] + (rnd() - .5) * 75, y + (rnd() - .5) * 16, F.p[2] + (rnd() - .5) * 75, 13 + rnd() * 20, .16 + rnd() * .2, rnd() * 6]); }
   for (const f of PROPS.falls) for (let k = 0; k < 5; k++) CLOUDS.push([f.base[0] + (rnd() - .5) * 12, 3 + rnd() * 7, f.base[2] + (rnd() - .5) * 12, 7 + rnd() * 6, .22, rnd() * 6]);
 }
 
@@ -793,8 +857,8 @@ function placeContent() {
   const ring = (path, s, lat, y, r, key) => { const F = frameAt(s, lat, path); RINGS.push({ path, s, lat, y, r, key, p: [F.p[0], y, F.p[2]], yaw: F.yaw, got: 0 }); };
   for (let s = START_S + 520; s < FINISH_S - 120; s += 235) { if (!clear(s, MAIN)) continue; const q = pathAt(MAIN, s), up = Math.max(0, q.f); ring(MAIN, s, (rand() * 2 - 1) * Math.min(34, q.w * .38), up + 13 + rand() * 30, 10); }
   for (const a of ARCHES) ring(a.path, a.s, 0, a.y, 12); for (let s = SHORT.s0 + 260; s < SHORT.s1 - 120; s += 190) if (clear(s, SHORT)) ring(SHORT, s, 0, 22 + rand() * 14, 9);
-  for (const z of [-1050, -3180, -5620, -7150, -9250]) { const s = sAt(z), q = pathAt(MAIN, s); ring(MAIN, s, 0, Math.max(0, q.f) + 42, Math.min(58, q.w - 4), true); }
-  for (const z of [-330, -1560, -2560, -3700, -4420, -5900, -7000, -7820, -8800, -9620]) { const s = sAt(z), q = pathAt(MAIN, s); for (let i = -2; i <= 2; i++) { const F = frameAt(s, i * q.w * .16), y = Math.max(0, q.f) + 25 + (i & 1 ? 7 : 0); ORBS.push({ s, lat: i * q.w * .16, p: [F.p[0], y, F.p[2]], off: 0 }); } }
+  for (const z of CUR.gates) { const s = sAt(z), q = pathAt(MAIN, s); ring(MAIN, s, 0, Math.max(0, q.f) + 42, Math.min(58, q.w - 4), true); }
+  for (const z of CUR.orbs) { const s = sAt(z), q = pathAt(MAIN, s); for (let i = -2; i <= 2; i++) { const F = frameAt(s, i * q.w * .16), y = Math.max(0, q.f) + 25 + (i & 1 ? 7 : 0); ORBS.push({ s, lat: i * q.w * .16, p: [F.p[0], y, F.p[2]], off: 0 }); } }
   const q = SHORT.s0 + (SHORT.s1 - SHORT.s0) * .5; for (const l of [-7, 7]) { const F = frameAt(q, l, SHORT); ORBS.push({ s: q, lat: l, path: SHORT, p: [F.p[0], 26, F.p[2]], off: 0 }); }
 }
 
@@ -829,7 +893,7 @@ function strike(t, by, kind) {
   if (t.inv > 0 || t.tumble > 0 || t.finish) return false; if (t.shield > 0) { t.shield = 0; t.inv = .8; burst(t.p, [.4, 1.2, 1.6], 14); if (mine(t)) { say('Ward broken'); sfx.ward(); } return false; }
   const k = 1.35 - t.tough * .06; if (kind === 'frost') { t.frost = 1.9 * k; } else { t.scorch = 1.5 * k; t.slow = (kind === 'breath' ? 1.2 : 1.7) * k; } t.sp *= .74; t.inv = 1.4 * (kind === 'breath' ? 1 : 1.2);
   burst(t.p, kind === 'frost' ? [.5, .9, 1.4] : kind === 'storm' ? [.9, .9, 1.8] : by ? by.look.fire : [1, .4, .1], 18);
-  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : 'Hit'); } else if (by && mine(by)) { sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
+  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
 }
 function burst(p, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 2 - 1, v = 10 + Math.random() * 22, q = Math.sqrt(1 - e * e); puff(p[0], p[1], p[2], Math.cos(a) * q * v, e * v, Math.sin(a) * q * v, .5 + Math.random() * .5, 1.5, .3, c[0] * 1.7, c[1] * 1.7, c[2] * 1.7, 1, .8); } }
 function stepRacer(r, dt) {
@@ -887,7 +951,7 @@ function stepWorld(dt) {
     for (const t of G.racers) if (t !== a.by && V.len(V.sub(t.p, a.p)) < 6.5) { strike(t, a.by, 'bolt'); a.life = 0; } if (a.p[1] < Math.max(0, heightAt(a.p[0], a.p[2]))) { burst(a.p, c, 14); a.life = 0; } } G.shots = G.shots.filter(a => a.life > 0);
   for (const m of G.mists) { m.life -= dt; if (Math.random() < dt * 22) puff(m.p[0] + (Math.random() - .5) * 13, m.p[1] + (Math.random() - .5) * 11, m.p[2] + (Math.random() - .5) * 13, 0, 0, 0, 1.6, 4, 8, .55, .9, 1.25, .45, .45, 1); for (const t of G.racers) if ((t !== m.by || m.life < 13) && V.len(V.sub(t.p, m.p)) < 10.5) { strike(t, t === m.by ? null : m.by, 'frost'); m.life = 0; } } G.mists = G.mists.filter(m => m.life > 0);
   for (const o of ORBS) { if (o.off > 0) { o.off -= dt; continue; } for (const r of G.racers) if (!r.item && r.tumble <= 0 && Math.abs(r.s - o.s) < 40 && V.len(V.sub(r.p, o.p)) < 6.2) { o.off = 4; giveItem(r); burst(o.p, [.35, .9, 1.2], 10); break; } }
-  for (const r of G.racers) for (const g of RINGS) if (g.path === r.path && r.ps < g.s && r.s >= g.s && r.s - r.ps < 30) { const d = Math.hypot(r.lat - g.lat, r.p[1] - g.y); if (g.key) { if (mine(r)) { if (d > g.r + 9) { say('Missed the gate'); respawn(r, g.s - 40); } else { g.got = 1; sfx.gate(); r.boost = Math.max(r.boost, .5); } } } else if (d < g.r + 2.5) { r.boost = Math.max(r.boost, .75); r.sp += 5; if (mine(r)) { g.got = 1; sfx.ring(); burst(g.p, [1, .7, .2], 8); } } }
+  for (const r of G.racers) for (const g of RINGS) if (g.path === r.path && r.ps < g.s && r.s >= g.s && r.s - r.ps < 30) { const d = Math.hypot(r.lat - g.lat, r.p[1] - g.y); if (g.key) { if (mine(r)) { if (d > g.r + 9) { say('Missed the gate'); respawn(r, g.s - 40); } else { g.got = 1; sfx.gate(); r.boost = Math.max(r.boost, .5); } } } else if (d < g.r + 2.5) { r.boost = Math.max(r.boost, .75); r.sp += 5; if (mine(r)) { g.got = 1; G.rings++; sfx.ring(); burst(g.p, [1, .7, .2], 8); } } }
   const L = G.racers; for (let i = 0; i < L.length; i++) { let dr = 0; for (let j = 0; j < L.length; j++) if (i !== j) { const a = L[i], b = L[j], d = V.sub(b.p, a.p), l = V.len(d); if (l > 7 && l < 46 && V.dot(d, a.bas.f) / l > .95 && V.dot(a.bas.f, b.bas.f) > .85) dr = 1;
       if (j > i && l < 7.5 && l > .01 && a.tumble <= 0 && b.tumble <= 0) { const n = V.mul(d, 1 / l), ma = 3 + a.tough, mb = 3 + b.tough, push = (7.5 - l) * .5, fa = mb / (ma + mb), fb = ma / (ma + mb); for (let q = 0; q < 3; q++) { a.p[q] -= n[q] * push * fa; b.p[q] += n[q] * push * fb; a.k[q] -= n[q] * 24 * fa * (q === 1 ? .4 : 1); b.k[q] += n[q] * 24 * fb * (q === 1 ? .4 : 1); } a.sp -= 5 * fa; b.sp -= 5 * fb; if (mine(a) || mine(b)) { G.shake = Math.max(G.shake, .45); sfx.bump(); buzz(25); } } }
     L[i].draft += (dr - L[i].draft) * ease(2.5, dt); }
@@ -913,7 +977,7 @@ const brain = (d, lv) => { const cutRoll = Math.random() < d.cut * (.5 + lv.flap
 function newRace() {
   const lv = LEVEL[G.level]; G.racers = RIVALS.map(d => { const r = makeRacer(d.cfg, d.name, d.dot); r.ai = brain(d, lv); r.base = lv.pace * d.pace; return r; }); const me = G.me = makeRacer(SAVE.dragon, 'You', '#ffffff'); me.ai = brain({ cut: .5, alt: 26, wide: 12, aggro: 1 }, { flap: .7, aggro: .7 }); me.base = 1; me.auto = G.auto; G.racers.push(me);
   const grid = G.racers.slice(0, 5).sort(() => Math.random() - .5).concat(me); grid.forEach((r, i) => { place(r, START_S - (i / 3 | 0) * 22, [-19, 0, 19][i % 3], 27 + (i % 2) * 3); r.sp = 0; r.hover = true; r.bas = basis(r.yaw, .1, 0); });
-  DRAGONS = G.racers; G.shots = []; G.mists = []; for (const g of RINGS) g.got = 0; for (const o of ORBS) o.off = 0; G.order = grid.slice(); G.t = 0; G.count = 3.99; G.early = 0; G.mode = 'race'; G.pause = false; G.done = false; CAM.snap = true; G.msgT = 0; R.hurt = 0; G.lastN = 0; clearInput();
+  DRAGONS = G.racers; G.shots = []; G.mists = []; for (const g of RINGS) g.got = 0; for (const o of ORBS) o.off = 0; G.order = grid.slice(); G.t = 0; G.rings = G.hits = 0; G.result = null; G.count = 3.99; G.early = 0; G.mode = 'race'; G.pause = false; G.done = false; CAM.snap = true; G.msgT = 0; R.hurt = 0; G.lastN = 0; clearInput();
 }
 function stepRace(dt) {
   if (G.count > 0) { const n = Math.ceil(G.count - .99); G.count -= dt; const m = Math.ceil(G.count - .99); if (m !== n && m >= 1) sfx.beep(0); if (G.count < 1.35 && G.count > 1 && G.me.in.flap) G.early = 1;
@@ -925,7 +989,23 @@ function stepRace(dt) {
   stepWorld(dt); G.order = G.racers.slice().sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9) || b.s - a.s);
   if (me.sp > 78 && !me.finish && FXON()) for (let i = 0; i < 2; i++) if (Math.random() < (me.sp - 70) / 70) { const f = me.bas.f, a = Math.random() * 6.28, q = 6 + Math.random() * 16, p = V.add(CAM.p, V.add(V.mul(f, 45 + Math.random() * 50), V.add(V.mul(CAM.r, Math.cos(a) * q), V.mul(CAM.u, Math.sin(a) * q)))); puff(p[0], p[1], p[2], 0, 0, 0, .35, .035, .035, 1, .95, .9, .5, 1, 2); const z = PUFF.a[PUFF.next]; z.dx = f[0] * 5; z.dy = f[1] * 5; z.dz = f[2] * 5; }
 }
-function finishRace() { const me = G.me, pl = G.racers.filter(r => r.finish).length; G.done = true; G.doneT = 0; G.place = pl; say(pl === 1 ? 'Victory!' : ordinal(pl) + ' place'); sfx.finish(pl); const k = 'best' + G.level, old = SAVE[k]; G.record = !old || me.finish < old.t; if (G.record && !me.auto) { SAVE[k] = { t: me.finish, p: Math.min(pl, old ? old.p : 9) }; store(); } else if (old && pl < old.p && !me.auto) { old.p = pl; store(); } }
+function finishRace() {
+  const me = G.me, pl = G.racers.filter(r => r.finish).length; G.done = true; G.doneT = 0; say(pl === 1 ? 'Victory!' : ordinal(pl) + ' place'); sfx.finish(pl);
+  // Rivals still flying are given the time they are on course for
+  const rows = G.racers.map(r => ({ name: r.name, me: r === me, time: r.finish || G.t + (FINISH_S - r.s) / Math.max(55, r.cruise * r.base * 1.12) })).sort((a, b) => a.time - b.time);
+  const res = G.result = { rows, place: rows.findIndex(r => r.me) + 1, name: CUR.name, gold: null, record: false, cup: null, inCup: RUN.cup };
+  if (me.auto) return;
+  res.gold = { place: Math.round(PRIZE[res.place - 1] * PAY[G.level]), rings: G.rings * 2, hits: G.hits * 8 }; SAVE.gold += res.gold.place + res.gold.rings + res.gold.hits;
+  const k = `best_${COURSES.indexOf(CUR)}_${G.level}`, old = SAVE[k]; res.record = !old || me.finish < old.t; if (res.record) SAVE[k] = { t: me.finish, p: Math.min(res.place, old ? old.p : 9) }; else if (res.place < old.p) old.p = res.place;
+  const c = SAVE.cup;
+  if (RUN.cup && c) {
+    rows.forEach((r, i) => { r.pts = POINTS[i]; c.pts[r.name] = (c.pts[r.name] || 0) + POINTS[i]; c.time[r.name] = (c.time[r.name] || 0) + r.time; }); c.race++;
+    const table = rows.map(r => ({ name: r.name, me: r.me, pts: c.pts[r.name], time: c.time[r.name] })).sort((a, b) => b.pts - a.pts || a.time - b.time);
+    res.cup = { table, race: c.race, level: c.level, done: c.race >= CUP.length };
+    if (res.cup.done) { const rank = table.findIndex(r => r.me) + 1; res.cup.rank = rank; res.cup.first = rank <= 3 && !SAVE.cleared; res.cup.bonus = rank <= 3 ? Math.round(CUP_BONUS[rank - 1] * PAY[c.level]) : 0; SAVE.gold += res.cup.bonus; if (rank <= 3) SAVE.cleared = 1; SAVE.cup = null; }
+  }
+  store();
+}
 const ordinal = n => n + (['', 'st', 'nd', 'rd'][n] || 'th');
 
 /* ===== Glowing things ===== */
@@ -950,9 +1030,17 @@ function moveCam(dt) {
 }
 
 /* ===== Saves and settings ===== */
-const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0 }, control: 'stick', stickUp: 'dive', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0 };
+const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0 }, control: 'stick', stickUp: 'dive', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0, gold: 0, own: null, cup: null, cleared: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(SAVE, s, { dragon: { ...SAVE.dragon, ...s.dragon } }); } catch (e) {}
 { const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 5, fire: 4 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
+// Parts and fire cost gold. Whatever a player was already wearing before the shop opened stays theirs.
+const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200 }, CUP = [0, 1, 2], CUP_NAME = 'Rift Cup', POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
+if (!SAVE.own) { SAVE.own = {}; for (const k in PRICE) SAVE.own[k] = [...new Set([0, SAVE.dragon[k]])]; }
+for (const k in PRICE) if (!Array.isArray(SAVE.own[k])) SAVE.own[k] = [0];
+if (!(SAVE.gold >= 0)) SAVE.gold = 0;
+for (let i = 0; i < 3; i++) if (SAVE['best' + i]) { SAVE['best_0_' + i] = SAVE['best' + i]; delete SAVE['best' + i]; }
+if (SAVE.cup && !(LEVEL[SAVE.cup.level] && SAVE.cup.race >= 0 && SAVE.cup.race < CUP.length)) SAVE.cup = null;
+const owns = (k, i) => !PRICE[k] || SAVE.own[k].includes(i);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 const FXON = () => SAVE.fx, buzz = ms => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(ms); } catch (e) {} };
 
@@ -1012,16 +1100,38 @@ function readInput(dt) {
 let backTo = 'title';
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); $('hud').classList.toggle('on', G.mode === 'race' && !id); }
 const SHOW_S = { title: 0, lab: 0 };
-function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; const b = [0, 1, 2].filter(i => SAVE['best' + i]); $('best').textContent = b.length ? b.map(i => `${LEVEL[i].name}: best ${ordinal(SAVE['best' + i].p)}, ${clock(SAVE['best' + i].t)}`).join('\n') : 'Race dragons through the fjord. First to the last bridge wins.'; $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
-function toLab() { G.mode = 'lab'; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
+let RUN = { cup: false, course: 0 }, loading = false, TRY = null;
+// Frees the last country and builds the next one
+async function loadCourse(i) {
+  if (CUR === COURSES[i]) return; loading = true; G.mode = 'load'; show('load'); $('bar').style.width = '0'; $('loadMsg').textContent = `Carving ${COURSES[i].place}`; await breathe();
+  for (const [f, o] of GC.splice(0)) gl[f](o); if (TEX.map) gl.deleteTexture(TEX.map);
+  TERRA.chunks = []; PROPS.rock = []; PROPS.solid = []; PROPS.falls = []; for (const l of [SOLIDS, ARCHES, RINGS, ORBS, CLOUDS]) l.length = 0; for (const p of PUFF.a) p.life = 0; nearCells.clear(); tiles.clear(); MAP.h.fill(NaN); DRAGONS = [];
+  setCourse(COURSES[i]); await buildGround(p => $('bar').style.width = p * 94 + '%'); makeMapTexture(); buildProps(); placeContent();
+  let bs = -1e9; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } }
+  SHOW_S.title = sAt(CUR.showZ); loading = false;
+}
+function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = `${SAVE.gold} gold` + (SAVE.cup ? `\n${CUP_NAME} in progress: race ${SAVE.cup.race + 1} of ${CUP.length}` : SAVE.cleared ? `\n${CUP_NAME} won. Every course is open.` : `\nWin a place on the ${CUP_NAME} podium to open every course.`); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
+function toLab() { G.mode = 'lab'; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function setPause(p) { G.pause = p; clearInput(); if (AC && wind) wind.gain.setTargetAtTime(0, AC.currentTime, .1); show(p ? 'paused' : null); }
-function drawSetup() { $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}"><b>${l.name}</b>${l.note}</button>`).join(''); const t = document.body.classList.contains('touch'); $('how').textContent = (t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Steer with your left thumb: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : 'Steer with the arrow keys or WASD: ' + (SAVE.invert ? 'down' : 'up') + ' climbs. Shift brakes.') + ' Flap for bursts of speed, dive to go faster, and fly through the golden rings.'; }
+function drawSetup() {
+  $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}">${l.name}</button>`).join(''); $('levelNote').textContent = LEVEL[SAVE.level].note;
+  const c = SAVE.cup, cup = c ? `<button class="cup" data-cup="go">Continue ${CUP_NAME}<small>Race ${c.race + 1} of ${CUP.length}: ${COURSES[CUP[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new">Start over<small>New cup at ${LEVEL[SAVE.level].name}</small></button>`
+    : `<button class="cup" data-cup="new" style="grid-column:1/-1">${CUP_NAME}<small>${CUP.length} races. Finish top 3 overall to win it.</small></button>`;
+  $('events').innerHTML = cup + COURSES.map((C, i) => { const open = i === 0 || SAVE.cleared, b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? 'Win the cup to unlock' : b ? `Best ${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
+  const t = document.body.classList.contains('touch'); $('how').textContent = t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Left thumb steers: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : `Arrows or WASD steer: ${SAVE.invert ? 'down' : 'up'} climbs. Shift brakes.`;
+}
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.level = +b.dataset.l; store(); drawSetup(); } };
+$('events').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.cup) { if (b.dataset.cup === 'new') { SAVE.cup = { level: SAVE.level, race: 0, pts: {}, time: {} }; store(); } startRace({ cup: true }); } else startRace({ cup: false, course: +b.dataset.course }); };
 $('goRace').onclick = () => { drawSetup(); show('setup'); }; $('goDragon').onclick = toLab; $('goSettings').onclick = () => { backTo = 'title'; drawSettings(); show('settings'); };
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if (G.mode === 'lab') toTitle(); else show('title'); });
-async function startRace() { if (SAVE.control === 'tilt' && !await enableTilt()) { SAVE.control = 'stick'; } G.level = SAVE.level; document.body.classList.toggle('tilt', SAVE.control === 'tilt'); newRace(); show(null); buildTrack(); playSong(); }
-$('start').onclick = $('again').onclick = $('restart').onclick = startRace; $('resume').onclick = () => setPause(false); $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab;
+async function startRace(run) {
+  if (loading) return; if (run) RUN = run; if (RUN.cup && !SAVE.cup) RUN = { cup: false, course: 0 };
+  if (SAVE.control === 'tilt' && !await enableTilt()) SAVE.control = 'stick';
+  G.level = RUN.cup ? SAVE.cup.level : SAVE.level; document.body.classList.toggle('tilt', SAVE.control === 'tilt'); await loadCourse(RUN.cup ? CUP[SAVE.cup.race] : RUN.course); newRace(); show(null); buildTrack(); playSong();
+}
+$('restart').onclick = () => startRace(); $('again').onclick = () => { const r = G.result; if (r && r.cup && r.cup.done) { if (!r.cupShown) showCup(); else toTitle(); } else startRace(); };
+$('resume').onclick = () => setPause(false); $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab;
 // iPhones send no click while another finger is down, so in-race buttons act on the touch itself
 for (const [id, f] of [['pause', () => { if (G.mode === 'race' && !G.done && !G.pause) setPause(true); }], ['recenter', () => { IN.zero = null; }]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); $(id).addEventListener('click', f); $(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false }); }
 $('pSettings').onclick = () => { backTo = 'paused'; drawSettings(); show('settings'); }; $('setDone').onclick = () => show(backTo);
@@ -1035,16 +1145,23 @@ $('setRows').oninput = e => { const k = e.target.dataset.k; if (!k) return; SAVE
 /* ===== Dragon menu ===== */
 let tab = 0; const TABS = ['Build', 'Colors', 'Pattern', 'Fire'];
 const sw = (k, list, label) => `<h3>${label}</h3><div class="sw">${list.map((c, i) => `<button data-k="${k}" data-v="${i}" style="background:${c}" class="${SAVE.dragon[k] === i ? 'on' : ''}" aria-label="${label} ${i + 1}" aria-pressed="${SAVE.dragon[k] === i}"></button>`).join('')}</div>`;
-const row = (k, i, n, note) => `<button class="part ${SAVE.dragon[k] === i ? 'on' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${SAVE.dragon[k] === i}">${n}${note ? `<small>${note}</small>` : ''}</button>`;
+// What the dragon shows: its own parts, plus one being tried on
+const shown = () => TRY ? { ...SAVE.dragon, [TRY.k]: TRY.v } : SAVE.dragon;
+const row = (k, i, n, note) => { const on = shown()[k] === i, trying = TRY && TRY.k === k && TRY.v === i, short = PRICE[k] - SAVE.gold; return `<button class="part ${on ? 'on' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${on}">${owns(k, i) ? '' : `<em>${PRICE[k]} gold</em>`}${n}${note ? `<small>${note}</small>` : ''}</button>` + (trying ? `<button class="btn main buy" data-buy="1" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `Need ${short} more gold` : `Buy for ${PRICE[k]} gold`}</button>` : ''); };
 function drawLab(keep) {
   const o = $('opts'), y = o.scrollTop; $('tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
   o.innerHTML = [() => ['wings', 'tail', 'horns'].map(k => `<h3>${k[0].toUpperCase() + k.slice(1)}</h3>` + PARTS[k].map((p, i) => row(k, i, p.name, p.note)).join('')).join(''), () => sw('body', PAL.body, 'Scales') + sw('belly', PAL.belly, 'Belly') + sw('wing', PAL.wing, 'Wing sails') + sw('horn', PAL.horn, 'Horns and claws'), () => '<h3>Pattern</h3>' + PATTERNS.map((p, i) => row('pattern', i, p)).join('') + sw('mark', PAL.mark, 'Marking color'), () => '<h3>Breath</h3>' + FIRES.map((f, i) => row('fire', i, `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${f[1]};margin-right:9px;vertical-align:-2px"></span>${f[0]}`)).join('')][tab](); o.scrollTop = keep ? y : 0;
-  $('stats').innerHTML = statsOf(SAVE.dragon).map((v, i) => `<div><span>${STAT_NAMES[i]}</span><i style="--v:${v * 10}%"></i></div>`).join('');
+  $('stats').innerHTML = statsOf(shown()).map((v, i) => `<div><span>${STAT_NAMES[i]}</span><i style="--v:${v * 10}%"></i></div>`).join(''); $('gold').textContent = `${SAVE.gold} gold`;
 }
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = +b.dataset.t; drawLab(); } };
-function relook() { const m = G.me; m.cfg = SAVE.dragon; m.look = look(SAVE.dragon); store(); drawLab(true); }
-$('opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; SAVE.dragon[k] = +b.dataset.v; relook(); if (k === 'fire') { G.me.demo = 1.3; sfx.breath(1); } };
-$('shuffle').onclick = () => { const q = n => Math.random() * n | 0, d = SAVE.dragon; for (const k of ['wings', 'tail', 'horns']) d[k] = q(4); d.body = q(12); d.belly = q(8); d.wing = q(11); d.mark = q(8); d.horn = q(6); d.pattern = q(5); d.fire = q(4); relook(); };
+function relook() { const m = G.me; m.cfg = shown(); m.look = look(m.cfg); store(); drawLab(true); }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = +b.dataset.t; TRY = null; relook(); $('opts').scrollTop = 0; } };
+$('opts').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.buy) { const { k, v } = TRY; if (SAVE.gold < PRICE[k]) return; SAVE.gold -= PRICE[k]; SAVE.own[k].push(v); SAVE.dragon[k] = v; TRY = null; sfx.gate(); relook(); return; }
+  const k = b.dataset.k, v = +b.dataset.v; if (owns(k, v)) { SAVE.dragon[k] = v; TRY = null; } else TRY = { k, v }; relook(); if (k === 'fire') { G.me.demo = 1.3; sfx.breath(1); }
+  const buy = $('opts').querySelector('.buy'); if (buy) buy.scrollIntoView({ block: 'nearest' });
+};
+$('shuffle').onclick = () => { const q = n => Math.random() * n | 0, d = SAVE.dragon; for (const k in PRICE) d[k] = SAVE.own[k][q(SAVE.own[k].length)]; d.body = q(12); d.belly = q(8); d.wing = q(11); d.mark = q(8); d.horn = q(6); d.pattern = q(5); TRY = null; relook(); };
 { let id = null, x = 0, y = 0; canvas.addEventListener('pointerdown', e => { if (G.mode === 'lab') { id = e.pointerId; x = e.clientX; y = e.clientY; canvas.setPointerCapture(id); LAB.spin = false; } }); canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; LAB.yaw -= (e.clientX - x) * .009; LAB.pitch = clamp(LAB.pitch + (e.clientY - y) * .006, -.6, 1.2); x = e.clientX; y = e.clientY; }); canvas.addEventListener('pointerup', () => id = null); }
 $('dragon').addEventListener('pointerdown', e => { if (e.target.id === 'dragHint') return; });
 
@@ -1059,8 +1176,15 @@ function drawHud(dt) {
   [...$('tags').children].forEach((e, i) => { const r = G.racers[i], p = V.add(r.p, [0, 5, 0]), m = R.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], d = V.len(V.sub(r.p, CAM.p)); if (w < 1 || d > 260 || d < 9 || G.done) { e.style.opacity = 0; return; } const x = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, y = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w; e.style.opacity = Math.abs(x) < 1 && y < .8 ? .9 * (1 - d / 260) + .1 : 0; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(.5 - y * .5) * innerHeight}px) translate(-50%,-100%)`; });
 }
 function showResults() {
-  const me = G.me; for (const r of G.racers) r.est = r.finish || G.t + (FINISH_S - r.s) / Math.max(55, r.cruise * r.base * 1.12); const L = G.racers.slice().sort((a, b) => a.est - b.est); $('resTitle').textContent = G.place === 1 ? 'You won the Gullfjord Run' : `You finished ${ordinal(G.place)}`;
-  $('resTable').innerHTML = L.map((r, i) => `<tr class="${r === me ? 'me' : ''}"><td>${i + 1}</td><td>${r.name}${r === me && G.record ? ' (your best time)' : ''}</td><td>${clock(r.est)}</td></tr>`).join(''); show('results');
+  const r = G.result, g = r.gold, c = r.cup; $('resTitle').textContent = r.place === 1 ? `You won ${r.name}` : `${ordinal(r.place)} in ${r.name}`;
+  $('resNote').textContent = g ? `+${g.place + g.rings + g.hits} gold (finish ${g.place}, rings ${g.rings}, hits ${g.hits}). You have ${SAVE.gold - (c && c.done ? c.bonus : 0)}.` + (r.record ? ' New best time.' : '') : '';
+  $('resTable').innerHTML = r.rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.name}</td>${c ? `<td>+${x.pts}</td>` : ''}<td>${clock(x.time)}</td></tr>`).join('');
+  $('again').textContent = c ? (c.done ? 'Cup standings' : `Next race (${c.race + 1} of ${CUP.length})`) : 'Race again'; $('resDragon').textContent = 'Your dragon'; show('results');
+}
+function showCup() {
+  const r = G.result, c = r.cup; r.cupShown = true; $('resTitle').textContent = c.rank === 1 ? `You won the ${CUP_NAME}` : `${ordinal(c.rank)} in the ${CUP_NAME}`;
+  $('resNote').textContent = c.bonus ? `Podium bonus +${c.bonus} gold. You have ${SAVE.gold}.` + (c.first ? ' Redstone Canyon and Gullfjord Dusk are now open for single races.' : '') : 'Finish in the top 3 overall to win the cup.';
+  $('resTable').innerHTML = c.table.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.name}</td><td>${x.pts} points</td></tr>`).join(''); $('again').textContent = 'Done';
 }
 
 /* ===== Main loop ===== */
@@ -1078,15 +1202,49 @@ function frame(now) {
   if (AC && wind) { const m = G.me, v = G.mode === 'race' && !G.pause ? clamp((m.sp - 20) / 110, 0, 1) : .12; wind.gain.setTargetAtTime(v * v * .55 + .02, AC.currentTime, .12); windF.frequency.setTargetAtTime(220 + v * 900, AC.currentTime, .12); }
   if (SAVE.gfx === 'auto' && !document.hidden) { frames++; slow += real; if (frames >= 100) { const avg = slow / frames; if (R.was) { if (avg > R.was * .9) { R.q++; R.w = 0; R.hold = true; } R.was = 0; } else if (avg > .0235 && R.q > 0 && !R.hold) { R.was = avg; R.q--; R.w = 0; } frames = slow = 0; } }
 }
+const returning = (() => { try { return !!(localStorage.getItem(KEY) || localStorage.getItem('skyrift.news')); } catch (e) { return false; } })();
 async function boot() {
   try {
-    if (!gl) throw Error('This browser cannot show 3D graphics (WebGL 2). Try updating it.'); compile(); makeTextures(); makeMeshes(); await buildGround(p => $('bar').style.width = p * 94 + '%'); makeMapTexture(); buildProps(); placeContent();
-    let bs = -1; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } } SHOW_S.title = sAt(-3250);
-    for (const r of RIVALS) dragonMesh(r.cfg); pickQuality(); toTitle(); last = performance.now(); requestAnimationFrame(frame);
+    if (!gl) throw Error('This browser cannot show 3D graphics (WebGL 2). Try updating it.'); compile(); makeTextures(); makeMeshes(); await loadCourse(0);
+    for (const r of RIVALS) dragonMesh(r.cfg); pickQuality(); toTitle(); last = performance.now(); requestAnimationFrame(frame); showNews(returning); checkUpdate();
   } catch (e) { $('loadMsg').textContent = 'Skyrift could not start: ' + e.message; console.error(e); }
 }
+/* ===== What's new, and watching for updates ===== */
+// Every published change adds an entry here, so a higher number online means this copy is out of date.
+const NEWS = [
+  { n: 1, notes: ['Skyrift opens: the Gullfjord Run, five rival dragons and your own dragon to customize.'] },
+  { n: 2, notes: ['Pushing the joystick up now dives. You can switch it back in Settings.', 'Pause works while you are steering.', 'Rivals are tougher.'] },
+  { n: 3, notes: ['The Rift Cup: three races. Finish top 3 overall to open every course for single races.',
+    'Two new courses: Redstone Canyon and Gullfjord Dusk.',
+    'Races now pay gold. Wings, tails, horns and fire colors are bought under Your dragon. Anything you were already wearing is yours.',
+    'When a new version is ready, a button appears so you can refresh, followed by a list of what changed.'] }
+];
+const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
+const NEWEST = Math.max(...NEWS.map(entry => entry.n));
+function showNews(returning) {
+  let seen; try { seen = Number(localStorage.getItem(SAVE_NEWS)) || BEFORE_NEWS; } catch (e) { return; }
+  const done = () => { try { localStorage.setItem(SAVE_NEWS, NEWEST); } catch (e) {} };
+  const fresh = NEWS.filter(entry => entry.n > seen).sort((a, b) => b.n - a.n);
+  if (!returning || !fresh.length) { done(); return; } // a first visit has nothing to catch up on
+  $('newsList').replaceChildren(...fresh.flatMap(entry => entry.notes).map(note => Object.assign(document.createElement('li'), { textContent: note })));
+  $('news').style.display = 'flex'; $('closeNews').onclick = () => { $('news').style.display = 'none'; done(); };
+}
+let dismissed = 0, checking = false;
+async function checkUpdate() {
+  if (checking || document.hidden) return; checking = true;
+  try { // the same address the game was opened from, so a refresh then finds the new copy waiting
+    const res = await fetch(location.pathname, { cache: 'no-cache' });
+    const latest = res.ok ? Math.max(0, ...[...(await res.text()).matchAll(/\{ n: (\d+), notes:/g)].map(m => Number(m[1]))) : 0;
+    if (latest > NEWEST && latest > dismissed) { $('update').style.display = 'flex'; $('update').dataset.n = latest; }
+  } catch (e) {} // offline: try again later
+  checking = false;
+}
+$('updateNow').onclick = () => { store(); location.reload(); };
+$('updateLater').onclick = () => { dismissed = Number($('update').dataset.n); $('update').style.display = 'none'; };
+setInterval(checkUpdate, 3 * 60 * 1000);
+document.addEventListener('visibilitychange', checkUpdate);
+
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G.mode === 'race') setPause(true); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
-window.SKY = { G, R, CAM, SAVE, LAB, IN, update, render, startRace, place, FINISH_S, START_S, sAt, SHORT };
 boot();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
