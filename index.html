@@ -38,6 +38,7 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; }
   .row + .row { border-top: 1px solid rgba(246,238,226,.12); }
   .row small { display: block; opacity: .72; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; } .head h2 { margin: 0 !important; }
   .seg { display: flex; gap: 4px; flex: none; }
   .seg button { min-height: 40px; padding: 0 13px; border-radius: 5px; background: rgba(246,238,226,.1); font-weight: 600; }
   .seg button.on { background: var(--gold); color: #26160a; }
@@ -88,9 +89,9 @@
   #place small { font-size: 24px; opacity: .85; }
   #clock { position: absolute; right: calc(var(--r) + 82px); top: calc(var(--t) + 16px); font-size: 24px; font-variant-numeric: tabular-nums; }
   #pause { position: absolute; right: calc(var(--r) + 16px); top: calc(var(--t) + 10px); width: 52px; height: 52px; z-index: 2; touch-action: none; pointer-events: auto; border-radius: 6px; background: rgba(19,26,36,.5); }
-  #track { position: absolute; left: 50%; top: calc(var(--t) + 26px); width: 38vw; margin-left: -19vw; height: 3px; border-radius: 2px; background: rgba(246,238,226,.4); }
-  #track i { position: absolute; top: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; border: 1px solid rgba(0,0,0,.4); }
-  #track i.me { width: 17px; height: 17px; top: -7px; margin-left: -8px; border: 3px solid #fff; z-index: 1; }
+  #map { position: absolute; left: 50%; top: calc(var(--t) + 4px); transform: translateX(-50%); width: min(330px, 40vw); height: 64px; }
+  #gap { position: absolute; right: calc(var(--r) + 82px); top: calc(var(--t) + 46px); font-size: 20px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  body.trial #bFire, body.trial #bItem, body.trial #place { display: none; }
   #speed { position: absolute; left: 50%; bottom: calc(var(--b) + 12px); transform: translateX(-50%); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 17px; }
   #daring { position: absolute; left: 50%; bottom: calc(var(--b) + 58px); transform: translateX(-50%); width: 132px; text-align: center; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
@@ -146,7 +147,8 @@
 <div id="hud">
   <div id="tags"></div>
   <div id="place" class="n">1<small>/6</small></div>
-  <div id="track"></div>
+  <canvas id="map" aria-label="Course map"></canvas>
+  <div id="gap" class="n"></div>
   <div id="clock" class="n">0:00.0</div>
   <button id="pause" aria-label="Pause"><svg width="18" height="18" fill="currentColor"><rect x="2" y="1" width="5" height="16" rx="1"/><rect x="11" y="1" width="5" height="16" rx="1"/></svg></button>
   <div id="msg" class="n"></div>
@@ -174,7 +176,7 @@
 </section>
 
 <section id="setup" class="screen"><div class="sheet">
-  <h2>Race</h2>
+  <div class="head"><h2>Race</h2><div class="seg" id="mode"><button data-m="race">Cups and races</button><button data-m="trial">Time trial</button></div></div>
   <div id="levels"></div>
   <p id="levelNote"></p>
   <div id="events"></div>
@@ -551,7 +553,7 @@ void main(){ vec3 p=aP, n=aN; vL=aP; vLN=aN; vM=aM; float t=uPose.z;
  else { if(p.z>1.){ float q=p.z-1.; p.x+=uPose.x*q*q*.035+sin(t*2.1-q*.75)*.018*q*q; p.y+=-uPose.y*q*q*.03+sin(t*2.9-q*.6)*.012*q*q; }
   if(p.z<-2.){ float q=-2.-p.z; p.x+=uPose.x*q*q*.05; p.y+=uPose.y*q*q*.035+sin(t*2.9)*.012*q*q; } }
  vec4 w=uM*vec4(p,1.); vP=w.xyz; vN=mat3(uM)*n; gl_Position=uVP*w; }`,
-`in vec3 vP, vN, vL, vLN; in vec4 vM; out vec4 o; uniform vec3 uC0,uC1,uC2,uC3,uC4; uniform vec4 uFx; uniform float uPat, uSunVis, uGlow;
+`in vec3 vP, vN, vL, vLN; in vec4 vM; out vec4 o; uniform vec3 uC0,uC1,uC2,uC3,uC4; uniform vec4 uFx; uniform float uPat, uSunVis, uGlow, uGhost;
 void main(){ if(vP.y<uClip) discard; vec3 V=normalize(uCam-vP), n=normalize(vN); float slot=floor(vM.x+.5); bool mem=slot==2.; if(mem&&dot(n,V)<0.) n=-n;
  vec3 al; float gl0=.35, em=0., tr=0.; vec4 nz=texture(uNoise,vec2(vM.y*.11,vM.z*.8)); vec4 fine=texture(uNoise,vL.xz*.23+vL.y*.17);
  if(slot<.5){ float belly=smoothstep(.15,.62,-normalize(vLN).y+(fine.b-.5)*.2); float back=smoothstep(.3,.95,normalize(vLN).y);
@@ -573,7 +575,8 @@ void main(){ if(vP.y<uClip) discard; vec3 V=normalize(uCam-vP), n=normalize(vN);
  c+=em*mix(vec3(6.,2.6,.5),vec3(1.,3.,6.),step(.5,uFx.z));
  c=mix(c,vec3(3.,.9,.25)*(.3+fine.b),uFx.x*.55); c=mix(c,vec3(.30,.55,.85)*(.35+fine.b*.8),uFx.y*.6);
  c+=uFx.w*vec3(.10,.42,.62)*(pow(1.-abs(dot(n,V)),2.)*1.5+.10);
- o=vec4(fog(c,vP),1.); }`],
+ o=vec4(fog(c,vP),1.);
+ if(uGhost>0.){ float rim=pow(1.-abs(dot(n,V)),2.); float a=uGhost*(.2+rim*.55); o=vec4(vec3(.45,.85,1.25)*(.45+rim)*a,a); } }`],
 glow: [`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP,uM; out vec3 vN,vP,vL; void main(){ vec4 w=uM*vec4(aP,1.); vP=w.xyz; vL=aP; vN=normalize(mat3(uM)*aN); gl_Position=uVP*w; }`,
 `in vec3 vN,vP,vL; out vec4 o; uniform vec4 uCol; void main(){ if(vP.y<uClip) discard; float f=pow(1.-abs(dot(normalize(vN),normalize(uCam-vP))),1.6); float d=length(vP-uCam);
  float s=.7+.5*sin(atan(vL.y,vL.x)*8.-uTime*5.); vec3 c=uCol.rgb*(.55+f*2.2)*s; float a=uCol.a*clamp(1.4-d/1500.,0.,1.); o=vec4(c*a,a*.35); }`],
@@ -704,6 +707,7 @@ function drawWorld(vp, inv, cam, refl) {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   use('fall', vp, cam, clip); gl.bindVertexArray(PROPS.fall.vao); for (const f of PROPS.falls) if (seen(pl, f.c, f.r)) gl.drawArrays(gl.TRIANGLES, f.o, f.n);
   const g = use('glow', vp, cam, clip); drawGlow(g, cam, pl, refl);
+  if (!refl && G.mode === 'race' && G.ghost && !G.ghost.hidden) drawDragon(G.ghost, vp, cam, clip, pl);
   if (!refl) { drawTrails(vp, cam, clip); } drawPuffs(vp, cam, clip, refl);
   gl.depthMask(true); gl.disable(gl.BLEND);
 }
@@ -825,7 +829,7 @@ function look(c) { return { m: dragonMesh(c), c0: lin(PAL.body[c.body]), c1: lin
 function drawDragon(r, vp, cam, clip, pl) {
   if (r.hidden || !seen(pl, r.p, 14) || Math.hypot(r.p[0] - cam[0], r.p[2] - cam[2]) > 2200) return; const u = use('dragon', vp, cam, clip), K = r.look, b = r.bas, y = r.shiftY || 0;
   gl.uniformMatrix4fv(u.uM, false, M.model([r.p[0], r.p[1] + y, r.p[2]], b.r, b.u, b.b)); gl.uniform4f(u.uWing, r.w1, r.w2, r.w3, r.sweep); gl.uniform4f(u.uPose, r.bend, r.bendP, r.phase, r.jaw);
-  gl.uniform3fv(u.uC0, K.c0); gl.uniform3fv(u.uC1, K.c1); gl.uniform3fv(u.uC2, K.c2); gl.uniform3fv(u.uC3, K.c3); gl.uniform3fv(u.uC4, K.c4); gl.uniform1f(u.uPat, r.cfg.pattern); gl.uniform1f(u.uSunVis, r.sun); gl.uniform1f(u.uGlow, r.jaw * 1.6);
+  gl.uniform3fv(u.uC0, K.c0); gl.uniform3fv(u.uC1, K.c1); gl.uniform3fv(u.uC2, K.c2); gl.uniform3fv(u.uC3, K.c3); gl.uniform3fv(u.uC4, K.c4); gl.uniform1f(u.uPat, r.cfg.pattern); gl.uniform1f(u.uSunVis, r.sun); gl.uniform1f(u.uGlow, r.jaw * 1.6); gl.uniform1f(u.uGhost, r.ghost || 0);
   gl.uniform4f(u.uFx, r.scorch > 0 ? Math.min(1, r.scorch) : 0, r.frost > 0 ? Math.min(1, r.frost) : 0, r.cfg.fire === 1 ? 1 : 0, r.shield > 0 ? Math.min(1, r.shield) : 0); gl.bindVertexArray(K.m.v); gl.drawElements(gl.TRIANGLES, K.m.n, gl.UNSIGNED_SHORT, 0);
 }
 
@@ -1069,19 +1073,43 @@ function think(r, dt) {
 }
 const brain = (d, lv) => { const cutRoll = Math.random() < d.cut * (.5 + lv.flap * .6); return { t: 0, lat: 0, alt: d.alt, baseAlt: d.alt, wide: d.wide, aggro: d.aggro * lv.aggro, skill: lv.flap, cutRoll, short: cutRoll, fl: Math.random() * 2, fi: 4 + Math.random() * 3, orb: Math.floor(Math.random() * 5) - 2 }; };
 
+/* ===== Time trials: your best run flies beside you ===== */
+const STEPG = .1, ghostKey = i => 'skyrift.ghost.' + i;
+function loadGhost(i) { try { const g = JSON.parse(localStorage.getItem(ghostKey(i))); return g && g.d && g.d.length > 14 ? g : null; } catch (e) { return null; } }
+// One sample: where, which way, and how far down the course
+const sample = r => [Math.round(r.p[0] * 10), Math.round(r.p[1] * 10), Math.round(r.p[2] * 10), Math.round(r.yaw * 100), Math.round(r.pitch * 100), Math.round(r.roll * 100), Math.round(r.s)];
+function makeGhost(data) { const g = makeRacer(data.cfg, 'Best', '#9fdcff'); g.data = data.d; g.n = data.d.length / 7; g.time = data.t; g.at = 0; g.sun = 1; g.ghost = .5; return g; }
+function stepGhost(dt) {
+  const g = G.ghost; if (!g) return; const d = g.data, f = clamp(G.t / STEPG, 0, g.n - 1.001), i = f | 0, t = f - i, a = i * 7, b = a + 7, L = k => mix(d[a + k], d[b + k], t);
+  const yaw = d[a + 3] / 100 + wrapA((d[b + 3] - d[a + 3]) / 100) * t, p = [L(0) / 10, L(1) / 10, L(2) / 10];
+  g.yawV = wrapA(yaw - g.yaw) / Math.max(dt, .001) * .5; g.sp = Math.hypot(d[b] - d[a], d[b + 1] - d[a + 1], d[b + 2] - d[a + 2]) / 10 / STEPG; g.p = p; g.yaw = yaw; g.pitch = L(4) / 100; g.roll = L(5) / 100; g.s = L(6); g.bas = basis(g.yaw, g.pitch, g.roll);
+  g.hidden = G.t > g.time + .5; g.ghost = .75 * clamp((V.len(V.sub(p, G.me.p)) - 4) / 16, .2, 1); if (g.flapT > 0) g.flapT -= dt; else if (g.pitch > .14) g.flapT = .75; animate(g, dt);
+}
+// How far ahead (-) or behind (+) the best run you are at this point of the course
+function ghostGap() { const g = G.ghost; if (!g || G.me.s <= g.data[6] + 5) return null; while (g.at < g.n - 1 && g.data[g.at * 7 + 6] < G.me.s) g.at++; while (g.at > 0 && g.data[(g.at - 1) * 7 + 6] >= G.me.s) g.at--; return G.t - g.at * STEPG; }
+function finishTrial() {
+  const me = G.me, i = RUN.course, k = 'trial_' + i, prev = SAVE[k] || 0, record = !prev || me.finish < prev;
+  G.done = true; G.doneT = 0; say(record ? 'New best time' : 'Finished'); sfx.finish(record ? 1 : 5);
+  G.result = { trial: true, name: CUR.name, time: me.finish, prev, record: record && !me.auto, saved: false };
+  if (me.auto || !record) return;
+  const d = G.rec.concat(sample(me)); try { localStorage.setItem(ghostKey(i), JSON.stringify({ t: me.finish, cfg: me.cfg, d })); G.result.saved = true; } catch (e) {}
+  SAVE[k] = me.finish; store();
+}
+
 /* ===== Race flow ===== */
 function newRace() {
   const lv = LEVEL[G.level]; G.racers = RIVALS.map(d => { const r = makeRacer(d.cfg, d.name, d.dot); r.ai = brain(d, lv); r.base = lv.pace * d.pace; return r; }); const me = G.me = makeRacer(SAVE.dragon, 'You', '#ffffff'); me.ai = brain({ cut: .5, alt: 26, wide: 12, aggro: 1 }, { flap: .7, aggro: .7 }); me.base = 1; me.auto = G.auto; G.racers.push(me);
-  const grid = G.racers.slice(0, 5).sort(() => Math.random() - .5).concat(me); grid.forEach((r, i) => { place(r, START_S - (i / 3 | 0) * 22, [-19, 0, 19][i % 3], 27 + (i % 2) * 3); r.sp = 0; r.hover = true; r.bas = basis(r.yaw, .1, 0); });
-  DRAGONS = G.racers; G.shots = []; G.mists = []; for (const g of RINGS) g.got = 0; for (const o of ORBS) o.off = 0; G.order = grid.slice(); G.t = 0; G.rings = G.hits = 0; G.result = null; G.count = 3.99; G.early = 0; G.mode = 'race'; G.pause = false; G.done = false; CAM.snap = true; G.msgT = 0; R.hurt = 0; G.lastN = 0; clearInput();
+  const solo = RUN.trial; if (solo) { G.racers = [me]; const data = loadGhost(RUN.course); G.ghost = data ? makeGhost(data) : null; G.rec = []; } else G.ghost = null; document.body.classList.toggle('trial', !!solo);
+  const grid = solo ? [me] : G.racers.slice(0, 5).sort(() => Math.random() - .5).concat(me); grid.forEach((r, i) => { place(r, START_S - (i / 3 | 0) * 22, solo ? 0 : [-19, 0, 19][i % 3], 27 + (i % 2) * 3); r.sp = 0; r.hover = true; r.bas = basis(r.yaw, .1, 0); });
+  DRAGONS = G.racers; G.shots = []; G.mists = []; for (const g of RINGS) g.got = 0; for (const o of ORBS) o.off = solo ? 1e9 : 0; if (G.ghost) stepGhost(1 / 60); G.order = grid.slice(); G.t = 0; G.rings = G.hits = 0; G.result = null; G.count = 3.99; G.early = 0; G.mode = 'race'; G.pause = false; G.done = false; CAM.snap = true; G.msgT = 0; R.hurt = 0; G.lastN = 0; clearInput();
 }
 function stepRace(dt) {
   if (G.count > 0) { const n = Math.ceil(G.count - .99); G.count -= dt; const m = Math.ceil(G.count - .99); if (m !== n && m >= 1) sfx.beep(0); if (G.count < 1.35 && G.count > 1 && G.me.in.flap) G.early = 1;
     if (G.count <= 1 && !G.go) { G.go = true; sfx.beep(1); sfx.roar(); for (const r of G.racers) { r.hover = false; r.sp = 48; r.flapT = .8; r.roarT = .8; } if (G.early) { G.me.boost = 1.1; say('Perfect launch'); } else if (!G.me.auto && (SAVE.dareTips || 0) < 3) { SAVE.dareTips = (SAVE.dareTips || 0) + 1; store(); say('Fly low or close to walls to boost'); G.msgT = 3.5; } }
   } if (G.count > 1) { G.go = false; for (const r of G.racers) { r.p[1] += Math.sin(r.phase) * dt * 1.6; animate(r, dt); } return; }
-  G.t += dt; const me = G.me; let pack = 0; for (const r of G.racers) if (r !== me) pack += r.s / 5;
+  G.t += dt; if (RUN.trial) { while (!G.me.finish && G.rec.length / 7 <= G.t / STEPG) G.rec.push(...sample(G.me)); stepGhost(dt); } const me = G.me; let pack = 0; for (const r of G.racers) if (r !== me) pack += r.s / 5;
   for (const r of G.racers) { if (r !== me || r.auto || r.finish) think(r, dt); if (r !== me) { const lv = LEVEL[G.level], ref = me.finish ? pack : mix(pack, me.s, .5), gap = ref - r.s; r.pace = r.base * (1 + (gap > 0 ? clamp(gap / 420, 0, 1) * (lv.band + .06) : clamp(gap / 420, -1, 0) * (lv.band + .02))); } stepRacer(r, dt); stepFire(r, dt); if (r.in.item) { r.in.item = false; useItem(r); }
-    if (!r.finish && r.s >= FINISH_S) { r.finish = G.t - (r.s - FINISH_S) / r.sp; if (r === me) finishRace(); } }
+    if (!r.finish && r.s >= FINISH_S) { r.finish = G.t - (r.s - FINISH_S) / r.sp; if (r === me) { if (RUN.trial) finishTrial(); else finishRace(); } } }
   stepWorld(dt); G.order = G.racers.slice().sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9) || b.s - a.s);
   if (me.sp > 78 && !me.finish && FXON()) for (let i = 0; i < 2; i++) if (Math.random() < (me.sp - 70) / 70) { const f = me.bas.f, a = Math.random() * 6.28, q = 6 + Math.random() * 16, p = V.add(CAM.p, V.add(V.mul(f, 45 + Math.random() * 50), V.add(V.mul(CAM.r, Math.cos(a) * q), V.mul(CAM.u, Math.sin(a) * q)))); puff(p[0], p[1], p[2], 0, 0, 0, .35, .035, .035, 1, .95, .9, .5, 1, 2); const z = PUFF.a[PUFF.next]; z.dx = f[0] * 5; z.dy = f[1] * 5; z.dz = f[2] * 5; }
 }
@@ -1212,21 +1240,24 @@ async function loadCourse(i) {
   let bs = -1e9; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } }
   SHOW_S.title = sAt(CUR.showZ); loading = false;
 }
-function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = (SAVE.name.trim() ? `${SAVE.name.trim()} · ` : '') + `${SAVE.gold} gold` + (SAVE.cup ? `\n${cupOf(SAVE.cup).name} in progress: race ${SAVE.cup.race + 1} of ${cupOf(SAVE.cup).courses.length}` : SAVE.ember && SAVE.verdant ? '\nEvery cup won. Every course is open.' : SAVE.cleared ? '\nRift Cup won. More cups are waiting.' : '\nWin a place on the Rift Cup podium to open more courses.'); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
+function toTitle() { G.ghost = null; document.body.classList.remove('trial'); G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = (SAVE.name.trim() ? `${SAVE.name.trim()} · ` : '') + `${SAVE.gold} gold` + (SAVE.cup ? `\n${cupOf(SAVE.cup).name} in progress: race ${SAVE.cup.race + 1} of ${cupOf(SAVE.cup).courses.length}` : SAVE.ember && SAVE.verdant ? '\nEvery cup won. Every course is open.' : SAVE.cleared ? '\nRift Cup won. More cups are waiting.' : '\nWin a place on the Rift Cup podium to open more courses.'); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
 function toLab() { G.mode = 'lab'; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function setPause(p) { G.pause = p; clearInput(); if (AC && wind) wind.gain.setTargetAtTime(0, AC.currentTime, .1); show(p ? 'paused' : null); }
 function drawSetup() {
+  const trial = !!SAVE.trialMode; $('mode').querySelectorAll('button').forEach(b => { const on = (b.dataset.m === 'trial') === trial; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('levels').style.display = trial ? 'none' : '';
   $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}">${l.name}</button>`).join(''); $('levelNote').textContent = LEVEL[SAVE.level].note;
   const c = SAVE.cup, at = c && cupOf(c);
   const cupButton = (id, wide) => { const K = CUPS[id], open = !K.need || SAVE[K.need]; return `<button class="cup" data-cup="new" data-id="${id}" style="grid-column:span ${wide}" ${open ? '' : 'disabled'}>${K.name}<small>${!open ? 'Win the Rift Cup' : SAVE[K.won] ? 'Won' : id === 'ember' ? 'Volcano first' : id === 'verdant' ? 'Jungle first' : `${K.courses.length} races, top 3 wins`}</small></button>`; };
   const cups = c ? `<button class="cup" data-cup="go" style="grid-column:span 6">Continue ${at.name}<small>Race ${c.race + 1} of ${at.courses.length}: ${COURSES[at.courses[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new" data-id="${c.id || 'rift'}" style="grid-column:span 3">Start over<small>At ${LEVEL[SAVE.level].name}</small></button>` + Object.keys(CUPS).filter(id => CUPS[id] !== at).map(id => cupButton(id, 3)).join('')
     : Object.keys(CUPS).map(id => cupButton(id, 5)).join('');
   $('events').innerHTML = cups + COURSES.map((C, i) => { const open = courseOpen(i), b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" style="grid-column:span 3" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? `Win the ${CUPS[cupFor(i)].name}` : b ? `${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
+  if (trial) { $('levelNote').textContent = 'Just you and the course. Your best run flies beside you as a ghost.'; $('events').innerHTML = COURSES.map((C, i) => { const open = courseOpen(i), b = SAVE['trial_' + i]; return `<button data-course="${i}" style="grid-column:span 3" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? `Win the ${CUPS[cupFor(i)].name}` : b ? `Best ${clock(b)}` : 'No time yet'}</small></button>`; }).join(''); }
   const t = document.body.classList.contains('touch'); $('how').textContent = t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Left thumb steers: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : `Arrows or WASD steer: ${SAVE.invert ? 'down' : 'up'} climbs. Shift brakes.`;
 }
+$('mode').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.trialMode = b.dataset.m === 'trial' ? 1 : 0; store(); drawSetup(); } };
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.level = +b.dataset.l; store(); drawSetup(); } };
-$('events').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.cup) { if (b.dataset.cup === 'new') { SAVE.cup = { id: b.dataset.id, level: SAVE.level, race: 0, pts: {}, time: {} }; store(); } startRace({ cup: true }); } else startRace({ cup: false, course: +b.dataset.course }); };
+$('events').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.cup) { if (b.dataset.cup === 'new') { SAVE.cup = { id: b.dataset.id, level: SAVE.level, race: 0, pts: {}, time: {} }; store(); } startRace({ cup: true }); } else startRace({ cup: false, trial: !!SAVE.trialMode, course: +b.dataset.course }); };
 $('goRace').onclick = () => { drawSetup(); show('setup'); }; $('goDragon').onclick = toLab; $('goSettings').onclick = () => { backTo = 'title'; drawSettings(); show('settings'); };
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if (G.mode === 'lab') toTitle(); else show('title'); });
 async function startRace(run) {
@@ -1275,15 +1306,38 @@ $('dragon').addEventListener('pointerdown', e => { if (e.target.id === 'dragHint
 /* ===== In-race display ===== */
 const HUD = {}; const setT = (id, v) => { if (HUD[id] !== v) { HUD[id] = v; $(id).innerHTML = v; } };
 let msgText = ''; function say(t) { msgText = t; G.msgT = 1.7; }
-function buildTrack() { $('track').innerHTML = G.racers.map(r => `<i class="${r === G.me ? 'me' : ''}" style="background:${r === G.me ? '#ffb454' : r.dot}"></i>`).join(''); $('tags').innerHTML = RIVALS.map(r => `<div class="tag" style="color:${r.dot}">${r.name}</div>`).join(''); for (const k in HUD) delete HUD[k]; }
+// The course seen from above, start on the left. Drawn once; the dots are added each frame.
+const MINI = {};
+function buildTrack() {
+  const c = $('map'), W = (c.clientWidth || Math.min(330, innerWidth * .4)) * 2, H = 128; c.width = W; c.height = H;
+  const main = MAIN.pts.filter((p, i) => { const s = i * STEP; return s >= START_S && s <= FINISH_S; }), all = main.concat(SHORT.pts);
+  let z0 = 1e9, z1 = -1e9, x0 = 1e9, x1 = -1e9; for (const p of all) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+  const kx = (W - 28) / (z1 - z0), ky = Math.min(kx * 1.8, (H - 30) / Math.max(1, x1 - x0)), my = H / 2 - (x0 + x1) / 2 * ky;
+  MINI.at = p => [14 + (z1 - p[1]) * kx, my + p[0] * ky];
+  const bg = MINI.bg = document.createElement('canvas'); bg.width = W; bg.height = H; const g = bg.getContext('2d'); g.lineCap = g.lineJoin = 'round';
+  const line = (pts, width, color) => { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); pts.forEach((p, i) => { const q = MINI.at([p[0], p[1]]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); };
+  line(main, 12, 'rgba(19,26,36,.6)'); line(SHORT.pts, 9, 'rgba(19,26,36,.6)'); line(main, 5, 'rgba(246,238,226,.85)'); line(SHORT.pts, 2.5, 'rgba(246,238,226,.6)');
+  const f = MINI.at([main[main.length - 1][0], main[main.length - 1][1]]); for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#131a24' : '#fff'; g.fillRect(f[0] - 6 + i * 6, f[1] - 12 + j * 6, 6, 6); }
+  $('tags').innerHTML = (RUN.trial ? (G.ghost ? [G.ghost] : []) : RIVALS).map(r => `<div class="tag" style="color:${r.dot}">${r.name}</div>`).join(''); for (const k in HUD) delete HUD[k];
+}
+function drawMap() {
+  const g = $('map').getContext('2d'); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(MINI.bg, 0, 0);
+  const dot = (r, size, fill, edge, w) => { const q = MINI.at([r.p[0], r.p[2]]); g.beginPath(); g.arc(q[0], q[1], size, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = w; g.strokeStyle = edge; g.stroke(); };
+  if (G.ghost && !G.ghost.hidden) dot(G.ghost, 8, 'rgba(159,220,255,.65)', '#fff', 2);
+  for (const r of G.racers) if (r !== G.me) dot(r, 7, r.dot, 'rgba(0,0,0,.55)', 2); dot(G.me, 10, '#ffb454', '#fff', 4);
+}
 function drawHud(dt) {
-  const me = G.me, L = FINISH_S - START_S; setT('place', G.done ? '' : `${G.order.indexOf(me) + 1}<small>/6</small>`); setT('clock', clock(me.finish || G.t)); setT('speed', `${Math.round(me.sp * 2.24)}<small> mph</small>`); setT('count', G.count > 1 ? String(Math.min(3, Math.ceil(G.count - .99))) : G.count > 0 ? 'Fly!' : ''); setT('msg', msgText); G.msgT -= dt; $('msg').style.opacity = G.msgT > 0 ? 1 : 0;
+  const me = G.me; setT('place', G.done ? '' : `${G.order.indexOf(me) + 1}<small>/6</small>`); setT('clock', clock(me.finish || G.t)); setT('speed', `${Math.round(me.sp * 2.24)}<small> mph</small>`); setT('count', G.count > 1 ? String(Math.min(3, Math.ceil(G.count - .99))) : G.count > 0 ? 'Fly!' : ''); setT('msg', msgText); G.msgT -= dt; $('msg').style.opacity = G.msgT > 0 ? 1 : 0;
   const dd = me.daring > .02 && !G.done; $('daring').style.opacity = dd ? 1 : 0; if (dd) { setT('dareName', me.dareKind); $('daring').lastElementChild.style.setProperty('--f', Math.round(me.daring * 100) + '%'); }
-  [...$('track').children].forEach((e, i) => e.style.left = clamp((G.racers[i].s - START_S) / L, 0, 1) * 100 + '%'); const fl = Math.round(me.stam * 25) + '%', fi = Math.round(me.fire * 100) + '%';
+  drawMap(); const gap = RUN.trial && !G.done ? ghostGap() : null; setT('gap', gap === null ? '' : (gap > 0 ? '+' : '−') + Math.abs(gap).toFixed(1)); $('gap').style.color = gap > 0 ? '#ff8a70' : '#8fe3a0'; const fl = Math.round(me.stam * 25) + '%', fi = Math.round(me.fire * 100) + '%';
   $('bFlap').firstElementChild.style.setProperty('--f', fl); $('bFire').firstElementChild.style.setProperty('--f', fi); $('gFlap').style.setProperty('--f', fl); $('gFire').style.setProperty('--f', fi); $('bFire').style.opacity = me.lock ? .5 : 1; setT('tItem', me.item ? ITEMS[me.item].svg : 'Item'); setT('kItem', me.item ? ITEMS[me.item].svg : 'Item: E'); $('bItem').style.borderColor = me.item ? 'var(--gold)' : '';
-  [...$('tags').children].forEach((e, i) => { const r = G.racers[i], p = V.add(r.p, [0, 5, 0]), m = R.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], d = V.len(V.sub(r.p, CAM.p)); if (w < 1 || d > 260 || d < 9 || G.done) { e.style.opacity = 0; return; } const x = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, y = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w; e.style.opacity = Math.abs(x) < 1 && y < .8 ? .9 * (1 - d / 260) + .1 : 0; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(.5 - y * .5) * innerHeight}px) translate(-50%,-100%)`; });
+  [...$('tags').children].forEach((e, i) => { const r = RUN.trial ? G.ghost : G.racers[i], p = V.add(r.p, [0, 5, 0]), m = R.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], d = V.len(V.sub(r.p, CAM.p)); if (w < 1 || d > 260 || d < 9 || G.done) { e.style.opacity = 0; return; } const x = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, y = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w; e.style.opacity = Math.abs(x) < 1 && y < .8 ? .9 * (1 - d / 260) + .1 : 0; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(.5 - y * .5) * innerHeight}px) translate(-50%,-100%)`; });
 }
 function showResults() {
+  if (G.result.trial) { const r = G.result; $('resTitle').textContent = r.record ? `New best on ${r.name}` : r.name;
+    $('resNote').textContent = r.record ? (r.prev ? `${(r.prev - r.time).toFixed(1)} seconds faster than before.` : 'Your first time here. Now beat your ghost.') + (r.saved ? '' : ' The ghost could not be saved: storage is full.') : r.prev ? `${(r.time - r.prev).toFixed(1)} seconds behind your best.` : '';
+    $('resTable').innerHTML = `<tr class="me"><td>This run</td><td>${clock(r.time)}</td></tr>` + (r.prev ? `<tr><td>${r.record ? 'Previous best' : 'Best'}</td><td>${clock(r.prev)}</td></tr>` : '');
+    $('again').textContent = 'Fly again'; $('resDragon').textContent = 'Your dragon'; show('results'); return; }
   const r = G.result, g = r.gold, c = r.cup; $('resTitle').textContent = r.place === 1 ? `You won ${r.name}` : `${ordinal(r.place)} in ${r.name}`;
   $('resNote').textContent = g ? `+${g.place + g.rings + g.hits} gold (finish ${g.place}, rings ${g.rings}, hits ${g.hits}). You have ${SAVE.gold - (c && c.done ? c.bonus : 0)}.` + (r.record ? ' New best time.' : '') : '';
   $('resTable').innerHTML = r.rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.me ? esc(myName()) : x.name}</td>${c ? `<td>+${x.pts}</td>` : ''}<td>${clock(x.time)}</td></tr>`).join('');
@@ -1333,7 +1387,9 @@ const NEWS = [
     'Hanging vine curtains snag you and slow you down. Fly through the open side, or over the top.',
     'The Verdant Cup, unlocked by winning the Rift Cup, starts in the jungle.'] },
   { n: 6, notes: ['Skill boosts: skim low, shave a wall, or thread under arches, bridges and temple gates to fill a meter. A full meter is a burst of speed.',
-    'Rivals can do it too.'] }
+    'Rivals can do it too.'] },
+  { n: 7, notes: ['Time trials: tap Race, then Time trial. Fly alone, and your best run on each course flies beside you as a ghost.',
+    'The progress line is now a map of the course.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
