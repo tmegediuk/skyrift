@@ -64,6 +64,7 @@
   #tabs button { flex: 1; min-height: 46px; padding: 0 6px; font-weight: 600; font-size: 14px; opacity: .7; border-bottom: 2px solid transparent; }
   #tabs button.on { opacity: 1; border-color: var(--gold); }
   #opts { flex: 1; overflow-y: auto; padding: 12px 14px; touch-action: pan-y; }
+  #dname { width: 100%; min-height: 40px; padding: 6px 12px; font: 600 16px inherit; font-family: inherit; color: inherit; background: rgba(246,238,226,.1); border: 1px solid rgba(246,238,226,.25); border-radius: 6px; -webkit-user-select: text; user-select: text; }
   #opts h3 { font-size: 14px; margin: 12px 0 6px; font-weight: 600; } #opts h3:first-child { margin-top: 0; }
   .sw { display: flex; flex-wrap: wrap; gap: 7px; }
   .sw button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(246,238,226,.18); }
@@ -132,7 +133,7 @@
   #closeNews { flex: none; text-align: center; }
   #turn { position: fixed; inset: 0; z-index: 9; display: none; place-content: center; text-align: center; background: var(--ink); padding: 30px; } #turn svg { margin: 0 auto 16px; }
   @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
-  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
+  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events { grid-template-columns: repeat(4, 1fr) !important; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
     #stats { padding: 7px 14px; } #labFoot { padding: 7px 14px; } #results td { padding: 3px 8px; } #title nav { gap: 6px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -261,16 +262,21 @@ const sAt = z => { let lo = 0; for (const p of MAIN.pts) { if (p[1] < z) break; 
 
 /* Looks: everything a shader needs to paint one kind of country */
 const FJORD_LOOK = { sun: [.16, .30, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [1, 1, 1], u: {
-  SUNC: [3.5, 2.31, 1.26], uLow: [.27, .35, .49], uLowS: [.98, .58, .31], uMid: [.30, .37, .52], uMidS: [.78, .53, .42], uTop: [.10, .19, .37], uGlo: [1, .55, .2],
+  uLava: [0], SUNC: [3.5, 2.31, 1.26], uLow: [.27, .35, .49], uLowS: [.98, .58, .31], uMid: [.30, .37, .52], uMidS: [.78, .53, .42], uTop: [.10, .19, .37], uGlo: [1, .55, .2],
   uAmbG: [.19, .17, .17], uAmbS: [.33, .42, .60], uRockA: [.045, .045, .052], uRockB: [.33, .295, .27], uRockT: [1.12, .93, .78], uGrassA: [.075, .10, .032], uGrassB: [.24, .19, .06],
   uTh: [1, 1, 0, .00037], uDeep: [.010, .050, .070], uShal: [.022, .10, .105], uTreeA: [.022, .045, .026], uTreeB: [.075, .085, .03], uLeaf: [.23, .115, .025] } };
 const DESERT_LOOK = { sun: [-.30, .38, -1], cloud: .4, trees: .025, terrace: 1, peaks: 170, puff: [1.05, .80, .62], u: {
-  SUNC: [3.9, 2.35, 1.2], uLow: [.55, .33, .31], uLowS: [1.1, .52, .22], uMid: [.36, .36, .52], uMidS: [.85, .46, .34], uTop: [.08, .17, .41], uGlo: [1, .45, .15],
+  uLava: [0], SUNC: [3.9, 2.35, 1.2], uLow: [.55, .33, .31], uLowS: [1.1, .52, .22], uMid: [.36, .36, .52], uMidS: [.85, .46, .34], uTop: [.08, .17, .41], uGlo: [1, .45, .15],
   uAmbG: [.25, .13, .09], uAmbS: [.32, .36, .55], uRockA: [.14, .040, .022], uRockB: [.52, .21, .085], uRockT: [1.15, .88, .72], uGrassA: [.13, .10, .035], uGrassB: [.33, .17, .065],
   uTh: [.3, 0, 1, .00028], uDeep: [.030, .055, .042], uShal: [.085, .115, .070], uTreeA: [.045, .055, .022], uTreeB: [.11, .095, .035], uLeaf: [.14, .09, .03] } };
 const DUSK_LOOK = { sun: [.20, .22, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [.72, .58, .82], u: {
   ...FJORD_LOOK.u, SUNC: [2.7, 1.35, 1.25], uLow: [.15, .19, .38], uLowS: [.88, .36, .33], uMid: [.17, .19, .42], uMidS: [.55, .27, .45], uTop: [.030, .050, .18], uGlo: [.9, .35, .38],
   uAmbG: [.14, .11, .17], uAmbS: [.24, .30, .60], uTh: [1, 1, 0, .00040], uDeep: [.008, .030, .068], uShal: [.018, .060, .105] } };
+
+const VOLCANO_LOOK = { sun: [.14, .20, -1], cloud: .9, trees: .035, terrace: 0, peaks: 360, lava: true, puff: [.30, .20, .18], u: {
+  uLava: [1], SUNC: [2.5, 1.05, .62], uLow: [.20, .07, .06], uLowS: [.95, .24, .07], uMid: [.10, .055, .075], uMidS: [.40, .11, .08], uTop: [.022, .018, .035], uGlo: [1, .30, .06],
+  uAmbG: [.22, .085, .045], uAmbS: [.22, .22, .32], uRockA: [.018, .016, .018], uRockB: [.135, .100, .090], uRockT: [1.3, .85, .70], uGrassA: [.03, .025, .02], uGrassB: [.07, .045, .03],
+  uTh: [0, 0, .35, .00033], uDeep: [.05, .012, .006], uShal: [.2, .05, .01], uTreeA: [.006, .005, .005], uTreeB: [.018, .012, .010], uLeaf: [.05, .018, .008] } };
 
 const FJORD = { name: 'Gullfjord Run', place: 'the fjord', look: FJORD_LOOK, falls: 15, showZ: -3250,
   pts: [[0, 420, 125, -14, 230], [0, -100, 118, -14, 240], [30, -700, 95, -14, 260], [240, -1200, 80, -14, 280], [430, -1700, 72, -14, 290], [350, -2250, 62, -14, 300],
@@ -294,13 +300,25 @@ const CANYON = { name: 'Redstone Canyon', place: 'the canyon', look: DESERT_LOOK
   stacks: [[-520, 40, 16, 90], [-2400, -40, 18, 120], [-2560, 34, 13, 80], [-4350, -60, 24, 130], [-4520, 55, 18, 95], [-4680, -20, 14, 70], [-4840, 68, 26, 150], [-5000, -64, 20, 110], [-9990, 48, 17, 90]],
   bridges: [[-1100, 70], [-5450, 74], [-9300, 68]], arches: [[-700, 70, 13], [-1750, 62, 10], [-3150, 58, 10], [-3650, 56, 9], [-5850, 58, 9], [-6700, 62, 11], [-8100, 66, 12], [-9650, 66, 12]],
   gates: [-900, -2250, -4050, -5620, -7150, -9150], orbs: [-330, -1350, -2600, -3400, -4600, -5150, -6000, -7480, -8900, -10100] };
+const VOLCANO = { name: 'Cinderfall Ravine', place: 'the ravine', look: VOLCANO_LOOK, falls: 10, showZ: -4750,
+  pts: [[0, 420, 115, -14, 230], [0, -100, 108, -14, 240], [90, -650, 75, -14, 290], [380, -1050, 56, -14, 310], [420, -1650, 48, -14, 320], [180, -2150, 60, -14, 300],
+    [-200, -2550, 52, -14, 320], [-480, -3050, 48, -14, 330], [-360, -3650, 58, -14, 300], [0, -4050, 70, 10, 260], [220, -4500, 90, 68, 200], [260, -4950, 170, -14, 250],
+    [200, -5500, 210, -14, 260], [0, -5950, 150, -14, 270], [-250, -6350, 70, -14, 300], [-300, -6900, 48, -14, 330], [-200, -7400, 65, -14, 300], [-420, -7800, 80, -14, 290],
+    [-750, -8150, 70, -14, 290], [-820, -8700, 60, -14, 300], [-520, -9100, 64, -14, 300], [-180, -9500, 52, -14, 310], [0, -10000, 90, -14, 260], [0, -10550, 110, -14, 240], [0, -11300, 120, -14, 230]],
+  short: [[-420, -7800, 55, -14, 290], [-450, -8100, 28, -14, 310], [-520, -8420, 26, -14, 310], [-470, -8700, 26, -14, 310], [-480, -8920, 30, -14, 310], [-520, -9100, 60, -14, 300]],
+  shelves: [], ships: [],
+  stacks: [[-560, -44, 15, 90], [-2450, 30, 12, 80], [-4800, -70, 24, 70], [-5050, 95, 18, 110], [-5300, -85, 16, 60], [-5400, 95, 28, 140], [-5600, -100, 30, 120], [-5750, 92, 14, 90], [-6000, 88, 18, 75], [-7550, 34, 13, 85], [-10100, -46, 16, 95]],
+  bridges: [[-1500, 72], [-9300, 70]], arches: [[-900, 66, 13], [-2300, 58, 10], [-3300, 56, 10], [-6650, 56, 10], [-8100, 66, 12], [-9700, 60, 11]],
+  gates: [-1150, -2900, -4500, -6150, -7450, -9100], orbs: [-330, -1850, -2680, -3700, -5150, -5850, -6500, -7680, -8900, -10250],
+  // eruptions: distance down the course, then how far across
+  vents: [[-1280, -16], [-2000, 18], [-2750, -15], [-3500, 17], [-5000, -55], [-5200, 35], [-5450, -5], [-5650, 75], [-5880, -45], [-6480, 14], [-7150, -18], [-8420, 16], [-9520, -15], [-10350, 26]] };
 // The fjord flown from the far end, at dusk
 function mirrored(C, name, look) {
   const fz = z => -10880 - z, flip = P => P.slice().reverse().map(p => [p[0], fz(p[1]), p[2], p[3], p[4]]), f = L => L.map(e => [fz(e[0]), ...e.slice(1)]);
   return { ...C, name, look, showZ: fz(C.showZ), pts: flip(C.pts), short: flip(C.short), shelves: f(C.shelves), stacks: f(C.stacks), bridges: f(C.bridges), arches: f(C.arches), ships: f(C.ships), gates: C.gates.map(fz), orbs: C.orbs.map(fz) };
 }
-const COURSES = [FJORD, CANYON, mirrored(FJORD, 'Gullfjord Dusk', DUSK_LOOK)];
-let CUR = null, TH = FJORD_LOOK, MAIN, SHORT, PATHS, START_S, FINISH_S, SHELVES, STACKS;
+const COURSES = [FJORD, CANYON, mirrored(FJORD, 'Gullfjord Dusk', DUSK_LOOK), VOLCANO];
+let VENTS = [], CUR = null, TH = FJORD_LOOK, MAIN, SHORT, PATHS, START_S, FINISH_S, SHELVES, STACKS;
 function setCourse(C) {
   CUR = C; TH = C.look;
   MAIN = { pts: buildPath(C.pts), s0: 0, ds: STEP }; MAIN.len = (MAIN.pts.length - 1) * STEP;
@@ -310,6 +328,7 @@ function setCourse(C) {
   START_S = segNearest(MAIN, 0, 40, 0, 1e9).s; FINISH_S = segNearest(MAIN, 0, -10560, 0, 1e9).s;
   SHELVES = C.shelves.map(([z, half, side, depth]) => [sAt(z), half, side, depth]);
   STACKS = C.stacks.map(([z, lat, r, h]) => { const q = pathAt(MAIN, sAt(z)); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat, r, h }; });
+  VENTS = (C.vents || []).map(([z, lat], i) => { const q = pathAt(MAIN, sAt(z)); return { s: sAt(z), p: [q.x - q.dz * lat, 0, q.z + q.dx * lat], phase: i * 1.9 % 6 }; });
   SUN.splice(0, 3, ...V.norm(TH.sun));
 }
 
@@ -413,7 +432,7 @@ const HDR = gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uCam, uSun; uniform float uTime, uClip; uniform sampler2D uNoise;
-uniform vec3 SUNC, uLow, uLowS, uMid, uMidS, uTop, uGlo, uAmbG, uAmbS, uRockA, uRockB, uRockT, uGrassA, uGrassB, uDeep, uShal, uTreeA, uTreeB, uLeaf; uniform vec4 uTh;
+uniform vec3 SUNC, uLow, uLowS, uMid, uMidS, uTop, uGlo, uAmbG, uAmbS, uRockA, uRockB, uRockT, uGrassA, uGrassB, uDeep, uShal, uTreeA, uTreeB, uLeaf; uniform vec4 uTh; uniform float uLava;
 vec3 haze(vec3 d) {
   float s = max(dot(d, uSun), 0.), y = max(d.y, 0.);
   vec3 low = mix(uLow, uLowS, .10 + .90 * pow(s, 2.2));
@@ -450,7 +469,8 @@ void main(){ if(vP.y<uClip) discard;
  float cav=mix(1.,smoothstep(.05,.55,k.b)*.8+.35,1.-snow*.7);
  float nl=max(dot(m,uSun),0.); vec3 L=SUNC*nl*vN.w+ambient(m)*vA*cav;
  vec3 V=normalize(uCam-vP), H=normalize(V+uSun); float sp=pow(max(dot(m,H),0.),mix(14.,60.,wet))*(.05+wet*.9+snow*.15)*vN.w;
- o=vec4(fog(al*L+SUNC*sp*.5,vP),1.); }`],
+ vec3 heat=uLava*vec3(.75,.13,.015)*exp(-max(vP.y,0.)/17.)*(1.-.6*max(n.y,0.))*(.35+k.b);
+ o=vec4(fog(al*L+SUNC*sp*.5+heat*(.25+al*3.),vP),1.); }`],
 prop: [`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; uniform mat4 uVP; out vec3 vP; out vec3 vN; out vec4 vC;
 void main(){ vP=aP; vN=aN; vC=aC; gl_Position=uVP*vec4(aP,1.); }`,
 `in vec3 vP; in vec3 vN; in vec4 vC; out vec4 o; uniform float uLit;
@@ -468,7 +488,12 @@ void main(){ vec3 d=normalize(vD-uCam); vec3 c=haze(d); float s=max(dot(d,uSun),
  vec2 u=d.xz/(max(d.y,0.)+.13)*.055+uTime*.0004; float a=texture(uNoise,u).a, b=texture(uNoise,u*3.1+a*.15).b, e=texture(uNoise,u*.45+.3).a;
  float cl=smoothstep(.40,.86,a*.55+b*.28+e*.42)*smoothstep(.015,.16,d.y); float edge=smoothstep(.95,.4,a*.55+b*.45);
  vec3 lit=mix(vec3(.38,.36,.45),vec3(1.5,.86,.52),.25+.75*pow(s,1.6))*(.55+.75*edge)+vec3(2.2,1.2,.5)*pow(s,14.)*edge;
- c=mix(c,lit,cl*.82); c+=SUNC*(smoothstep(.99955,.9998,s)*9.+pow(s,900.)*1.2)*(1.-cl*.75); o=vec4(c,1.); }`],
+ c=mix(c,lit*mix(vec3(1.),vec3(.34,.17,.14),uLava),cl*.82); c+=SUNC*(smoothstep(.99955,.9998,s)*9.+pow(s,900.)*1.2)*(1.-cl*.75);
+ if(uLava>.5){ float az=atan(d.x,-d.z)+.13, rough=texture(uNoise,vec2(az*.9,d.y*1.3)).b-.5, peak=.34-max(abs(az)-.07,0.)*.55+rough*.03;
+  float up=d.y-.30, sway=az-up*up*.7, plume=smoothstep(.06+up*.45,0.,abs(sway))*step(0.,up)*smoothstep(1.,.45,d.y), smoke=texture(uNoise,vec2(sway*1.7,up*1.4-uTime*.012)).a;
+  c=mix(c,mix(vec3(.07,.035,.04),vec3(1.1,.28,.04),exp(-up*7.)),clamp(plume*(smoke*2.-.35),0.,.95));
+  if(d.y<peak){ vec3 m=mix(vec3(.030,.014,.018),haze(d),.28); float flow=1.-smoothstep(.0,.05,abs(texture(uNoise,vec2(az*2.3+rough*.2,d.y*.6)).b-.5)); m+=vec3(2.2,.5,.04)*flow*smoothstep(.12,.33,d.y); m+=vec3(2.6,.8,.1)*exp(-(peak-d.y)*90.)*smoothstep(.11,.03,abs(az)); c=m; } }
+ o=vec4(c,1.); }`],
 water: [`layout(location=0) in vec2 aP; uniform mat4 uVP; out vec3 vP; void main(){ vP=vec3(aP.x*3500.+uCam.x,0.,aP.y*3500.+uCam.z); gl_Position=uVP*vec4(vP,1.); }`,
 `in vec3 vP; out vec4 o; uniform sampler2D uRefl, uMap; uniform vec2 uRes; uniform vec4 uMapR, uBlob; uniform float uHasRefl;
 void main(){ vec3 v=uCam-vP; float d=length(v); vec3 V=v/d; vec2 p=vP.xz;
@@ -483,7 +508,12 @@ void main(){ vec3 v=uCam-vP; float d=length(v); vec3 V=v/d; vec2 p=vP.xz;
  c+=SUNC*(pow(nh,420.)*4.5+pow(nh,70.)*.15)*shade;
  float fn=texture(uNoise,p*.05+uTime*.01).b, foam=smoothstep(-5.5,.5,mp.r*32.-16.+fn*5.+sin(uTime*.9+mp.r*60.)*.7-2.)*smoothstep(.35,.7,fn+.12);
  foam+=smoothstep(.80,.92,fn*.6+texture(uNoise,p*.013-uTime*.004).b*.5)*.25*exp(-d*.002);
- c=mix(c,(SUNC*.13*shade+vec3(.36,.42,.50))*.95,clamp(foam,0.,1.)*.75); o=vec4(fog(c,vP),1.); }`],
+ c=mix(c,(SUNC*.13*shade+vec3(.36,.42,.50))*.95,clamp(foam,0.,1.)*.75);
+ if(uLava>.5){ vec2 flow=vec2(uTime*.0016,uTime*.0031); float w1=texture(uNoise,p*.0052+flow).b, w2=texture(uNoise,p*.017-flow*1.7+w1*.22).b, w3=texture(uNoise,p*.0021+w2*.1).a;
+  float crust=smoothstep(.34,.56,w2*.65+w3*.45), crack=1.-smoothstep(.0,.11,abs(w1-.5)), shore=smoothstep(-7.,.5,mp.r*32.-16.+w2*5.-2.);
+  vec3 hot=mix(vec3(.55,.045,.004),vec3(1.7,.42,.025),smoothstep(.35,.8,w1*w2*2.)); vec3 rock=vec3(.028,.012,.009)*(.6+w2);
+  c=mix(hot,rock,crust*(1.-crack*.85)); c=mix(c,vec3(1.9,.55,.04),shore*.8); }
+ o=vec4(fog(c,vP),1.); }`],
 dragon: [`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aM; uniform mat4 uVP, uM; uniform vec4 uWing, uPose;
 out vec3 vP, vN, vL, vLN; out vec4 vM;
 void rot(inout float u, inout float y, inout vec2 n, float h, float a){ if(u>h){ float c=cos(a), s=sin(a), q=u-h; u=h+q*c-y*s; y=q*s+y*c; n=vec2(n.x*c-n.y*s,n.x*s+n.y*c); } }
@@ -524,7 +554,7 @@ glow: [`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform ma
  float s=.7+.5*sin(atan(vL.y,vL.x)*8.-uTime*5.); vec3 c=uCol.rgb*(.55+f*2.2)*s; float a=uCol.a*clamp(1.4-d/1500.,0.,1.); o=vec4(c*a,a*.35); }`],
 fall: [`layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; uniform mat4 uVP; out vec3 vP; out vec2 vU; void main(){ vP=aP; vU=aU; gl_Position=uVP*vec4(aP,1.); }`,
 `in vec3 vP; in vec2 vU; out vec4 o; void main(){ if(vP.y<uClip) discard; float a=texture(uNoise,vec2(vU.x*.22,vU.y*.012+uTime*.16)).b, b=texture(uNoise,vec2(vU.x*.5+.3,vU.y*.03+uTime*.32)).b;
- float e=smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x); float k=clamp((a+b)*1.1-.35,0.,1.)*e; o=vec4(fog(vec3(.62,.66,.74),vP)*k,k); }`],
+ float e=smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x); float k=clamp((a+b)*1.1-.35,0.,1.)*e; vec3 col=mix(vec3(.62,.66,.74),vec3(2.6,.55,.04)+vec3(1.2,1.,.1)*b*b,uLava); float ka=mix(k,clamp(k*1.6+e*.25,0.,1.),uLava); o=vec4(fog(col,vP)*ka,ka); }`],
 puff: [`layout(location=0) in vec2 aQ; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; layout(location=3) in vec4 aD; uniform mat4 uVP; uniform vec3 uR,uU; out vec2 vQ; out vec4 vB; out float vK,vS; out vec3 vP;
 void main(){ vQ=aQ; vB=aB; vK=aD.w; vS=fract(aA.x*.37+aA.w); vec3 p;
  if(aD.w>1.5){ vec3 s=normalize(cross(aD.xyz,uCam-aA.xyz)); p=aA.xyz+aD.xyz*aQ.y+s*aQ.x*aA.w; }
@@ -893,7 +923,7 @@ function strike(t, by, kind) {
   if (t.inv > 0 || t.tumble > 0 || t.finish) return false; if (t.shield > 0) { t.shield = 0; t.inv = .8; burst(t.p, [.4, 1.2, 1.6], 14); if (mine(t)) { say('Ward broken'); sfx.ward(); } return false; }
   const k = 1.35 - t.tough * .06; if (kind === 'frost') { t.frost = 1.9 * k; } else { t.scorch = 1.5 * k; t.slow = (kind === 'breath' ? 1.2 : 1.7) * k; } t.sp *= .74; t.inv = 1.4 * (kind === 'breath' ? 1 : 1.2);
   burst(t.p, kind === 'frost' ? [.5, .9, 1.4] : kind === 'storm' ? [.9, .9, 1.8] : by ? by.look.fire : [1, .4, .1], 18);
-  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
+  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : kind === 'lava' ? 'Scorched by lava' : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
 }
 function burst(p, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 2 - 1, v = 10 + Math.random() * 22, q = Math.sqrt(1 - e * e); puff(p[0], p[1], p[2], Math.cos(a) * q * v, e * v, Math.sin(a) * q * v, .5 + Math.random() * .5, 1.5, .3, c[0] * 1.7, c[1] * 1.7, c[2] * 1.7, 1, .8); } }
 function stepRacer(r, dt) {
@@ -909,7 +939,7 @@ function stepRacer(r, dt) {
   r.roll += (clamp(r.yawV * .92 + (c.brake ? r.yawV * .2 : 0), -1.35, 1.35) + wob - r.roll) * ease(5, dt); const b = r.bas = basis(r.yaw, r.pitch, r.roll), kd = Math.exp(-2.6 * dt);
   for (let i = 0; i < 3; i++) { r.p[i] += (b.f[i] * r.sp + r.k[i]) * dt; r.k[i] *= kd; }
   const h = heightAt(r.p[0], r.p[2]);
-  if (h < 0 && r.p[1] < 9) { const f = b.f; if (Math.random() < dt * (r.p[1] < 5 ? 75 : 22)) for (const s of [-1, 1]) { const o = s * (2 + Math.random() * 4); puff(r.p[0] + b.r[0] * o, .4, r.p[2] + b.r[2] * o, f[0] * r.sp * .45 + b.r[0] * s * 6, 5 + Math.random() * 7, f[2] * r.sp * .45 + b.r[2] * s * 6, .8, .7, 3.4, .75, .72, .72, .42, .15, 1); }
+  if (h < 0 && r.p[1] < 9) { const f = b.f; if (TH.lava && r.p[1] < 3.2 && strike(r, null, 'lava')) r.k[1] += 12; if (Math.random() < dt * (r.p[1] < 5 ? 75 : 22)) for (const s of [-1, 1]) { const o = s * (2 + Math.random() * 4); puff(r.p[0] + b.r[0] * o, .4, r.p[2] + b.r[2] * o, f[0] * r.sp * .45 + b.r[0] * s * 6, 5 + Math.random() * 7, f[2] * r.sp * .45 + b.r[2] * s * 6, .8, .7, 3.4, ...(TH.lava ? [2.2, .55, .06, .8, 1] : [.75, .72, .72, .42, .15]), 1); }
     if (r.sp < cruise + 7) r.sp += 5 * dt; if (r.p[1] < 2.6) { r.p[1] = 2.6; if (r.pitch < -.45 && r.sp > 50) { r.sp *= .72; if (mine(r)) { G.shake = .5; sfx.splash(); } } r.pitch = Math.max(r.pitch, .10); r.sp -= 9 * dt; } }
   if (r.p[1] - 2.2 < h) { const e = 3, nx = heightAt(r.p[0] - e, r.p[2]) - heightAt(r.p[0] + e, r.p[2]), nz = heightAt(r.p[0], r.p[2] - e) - heightAt(r.p[0], r.p[2] + e), n = V.norm([nx, 2 * e, nz]), pen = (h - r.p[1] + 2.2) * n[1] + .1; r.p = V.add(r.p, V.mul(n, pen)); touchWall(r, n, dt); }
   for (const o of SOLIDS) if (Math.abs(o.s - r.s) < 90 && r.tumble <= 0) { const ab = V.sub(o.b, o.a), t = clamp(V.dot(V.sub(r.p, o.a), ab) / V.dot(ab, ab), 0, 1), d = V.sub(r.p, V.add(o.a, V.mul(ab, t))), l = V.len(d); if (l < o.r + 1.9) { const n = V.norm(d); r.p = V.add(r.p, V.mul(n, o.r + 1.95 - l)); touchWall(r, n, dt); } }
@@ -946,6 +976,11 @@ function useItem(r) {
   if (k === 'storm') { r.roarT = 1; sfx.storm(); for (const t of G.order) { if (t === r) break; if (t.finish) continue; for (let i = 0; i < 16; i++) puff(t.p[0] + (Math.random() - .5) * 5, t.p[1] + i * 5, t.p[2] + (Math.random() - .5) * 5, 0, 0, 0, .35, 5, 2, 3, 3.6, 6, 1, 1); strike(t, r, 'storm'); } }
 }
 function stepWorld(dt) {
+  for (const v of VENTS) { const t = (G.t + v.phase) % 6, d = Math.abs(v.s - G.me.s); if (d > 900) continue;
+    if (t > 3.4 && t < 4.6) { if (Math.random() < dt * 30) puff(v.p[0] + (Math.random() - .5) * 9, 1, v.p[2] + (Math.random() - .5) * 9, 0, 6 + Math.random() * 10, 0, .7, 1.2, 2.4, 3, .9, .1, .9, 1); } // bubbling: a warning
+    else if (t >= 4.6) { const n = Math.round(dt * 90 + Math.random() * .5); for (let i = 0; i < n; i++) puff(v.p[0] + (Math.random() - .5) * 4, 1, v.p[2] + (Math.random() - .5) * 4, (Math.random() - .5) * 7, 55 + Math.random() * 75, (Math.random() - .5) * 7, .85, 3.2, 6, 3.2, .8 + Math.random() * .7, .08, .9, .9);
+      for (const r of G.racers) if (Math.hypot(r.p[0] - v.p[0], r.p[2] - v.p[2]) < 8 && r.p[1] < 62 && strike(r, null, 'lava')) r.k[1] += 16; } }
+  if (TH.lava && FXON() && Math.random() < dt * 34) { const f = G.me.bas.f, p = G.me.p; puff(p[0] + f[0] * 60 + (Math.random() - .5) * 90, p[1] - 12 + Math.random() * 30, p[2] + f[2] * 60 + (Math.random() - .5) * 90, (Math.random() - .5) * 8, 4 + Math.random() * 9, (Math.random() - .5) * 8, 1.8, .28, .12, 3, 1, .15, 1, 1); }
   for (const a of G.shots) { a.life -= dt; if (a.to && (a.to.finish || a.to.tumble > 0)) a.to = null; const sp = 168; if (a.to) { const d = V.sub(a.to.p, a.p), l = V.len(d), q = pathAt(a.to.path, a.by.s); let aim = d; if (l > 170) { a.s = a.s || a.by.s; const n = segNearest(MAIN, a.p[0], a.p[2], (a.s / STEP | 0) - 5, (a.s / STEP | 0) + 14); a.s = n.s; const g = pathAt(a.to.path === SHORT && n.s > SHORT.s0 && n.s < SHORT.s1 ? SHORT : MAIN, n.s + 75); aim = [g.x - a.p[0], Math.max(0, g.f) + 30 - a.p[1], g.z - a.p[2]]; } a.v = V.mul(V.norm(V.add(V.mul(V.norm(a.v), 1 - ease(5, dt)), V.mul(V.norm(aim), ease(5, dt)))), sp); }
     a.p = V.add(a.p, V.mul(a.v, dt)); const c = a.by.look.fire; for (let i = 0; i < 2; i++) puff(a.p[0], a.p[1], a.p[2], (Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8, .55, 2.3, .4, c[0] * 3, c[1] * 3, c[2] * 3, 1, 1);
     for (const t of G.racers) if (t !== a.by && V.len(V.sub(t.p, a.p)) < 6.5) { strike(t, a.by, 'bolt'); a.life = 0; } if (a.p[1] < Math.max(0, heightAt(a.p[0], a.p[2]))) { burst(a.p, c, 14); a.life = 0; } } G.shots = G.shots.filter(a => a.life > 0);
@@ -1001,8 +1036,8 @@ function finishRace() {
   if (RUN.cup && c) {
     rows.forEach((r, i) => { r.pts = POINTS[i]; c.pts[r.name] = (c.pts[r.name] || 0) + POINTS[i]; c.time[r.name] = (c.time[r.name] || 0) + r.time; }); c.race++;
     const table = rows.map(r => ({ name: r.name, me: r.me, pts: c.pts[r.name], time: c.time[r.name] })).sort((a, b) => b.pts - a.pts || a.time - b.time);
-    res.cup = { table, race: c.race, level: c.level, done: c.race >= CUP.length };
-    if (res.cup.done) { const rank = table.findIndex(r => r.me) + 1; res.cup.rank = rank; res.cup.first = rank <= 3 && !SAVE.cleared; res.cup.bonus = rank <= 3 ? Math.round(CUP_BONUS[rank - 1] * PAY[c.level]) : 0; SAVE.gold += res.cup.bonus; if (rank <= 3) SAVE.cleared = 1; SAVE.cup = null; }
+    const K = cupOf(c); res.cup = { table, race: c.race, level: c.level, id: c.id || 'rift', done: c.race >= K.courses.length };
+    if (res.cup.done) { const rank = table.findIndex(r => r.me) + 1; res.cup.rank = rank; res.cup.first = rank <= 3 && !SAVE[K.won]; res.cup.bonus = rank <= 3 ? Math.round(CUP_BONUS[rank - 1] * PAY[c.level] * K.pay) : 0; SAVE.gold += res.cup.bonus; if (rank <= 3) SAVE[K.won] = 1; SAVE.cup = null; }
   }
   store();
 }
@@ -1034,12 +1069,17 @@ const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(SAVE, s, { dragon: { ...SAVE.dragon, ...s.dragon } }); } catch (e) {}
 { const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 5, fire: 4 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
 // Parts and fire cost gold. Whatever a player was already wearing before the shop opened stays theirs.
-const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200 }, CUP = [0, 1, 2], CUP_NAME = 'Rift Cup', POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
+const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200 }, POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
+const CUPS = { rift: { name: 'Rift Cup', courses: [0, 1, 2], won: 'cleared', pay: 1, opens: 'Redstone Canyon, Gullfjord Dusk and the Ember Cup are now open.' },
+  ember: { name: 'Ember Cup', courses: [3, 1, 2], won: 'ember', need: 'cleared', pay: 1.5, opens: 'Cinderfall Ravine is now open for single races.' } };
+const cupOf = c => CUPS[c && c.id] || CUPS.rift, courseOpen = i => i === 0 || !!(i === 3 ? SAVE.ember : SAVE.cleared);
 if (!SAVE.own) { SAVE.own = {}; for (const k in PRICE) SAVE.own[k] = [...new Set([0, SAVE.dragon[k]])]; }
 for (const k in PRICE) if (!Array.isArray(SAVE.own[k])) SAVE.own[k] = [0];
 if (!(SAVE.gold >= 0)) SAVE.gold = 0;
 for (let i = 0; i < 3; i++) if (SAVE['best' + i]) { SAVE['best_0_' + i] = SAVE['best' + i]; delete SAVE['best' + i]; }
-if (SAVE.cup && !(LEVEL[SAVE.cup.level] && SAVE.cup.race >= 0 && SAVE.cup.race < CUP.length)) SAVE.cup = null;
+if (SAVE.cup && !(LEVEL[SAVE.cup.level] && SAVE.cup.race >= 0 && SAVE.cup.race < cupOf(SAVE.cup).courses.length)) SAVE.cup = null;
+SAVE.name = typeof SAVE.name === 'string' ? SAVE.name.slice(0, 14) : '';
+const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), myName = () => SAVE.name.trim() || 'You';
 const owns = (k, i) => !PRICE[k] || SAVE.own[k].includes(i);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 const FXON = () => SAVE.fx, buzz = ms => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(ms); } catch (e) {} };
@@ -1110,25 +1150,27 @@ async function loadCourse(i) {
   let bs = -1e9; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } }
   SHOW_S.title = sAt(CUR.showZ); loading = false;
 }
-function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = `${SAVE.gold} gold` + (SAVE.cup ? `\n${CUP_NAME} in progress: race ${SAVE.cup.race + 1} of ${CUP.length}` : SAVE.cleared ? `\n${CUP_NAME} won. Every course is open.` : `\nWin a place on the ${CUP_NAME} podium to open every course.`); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
+function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = (SAVE.name.trim() ? `${SAVE.name.trim()} · ` : '') + `${SAVE.gold} gold` + (SAVE.cup ? `\n${cupOf(SAVE.cup).name} in progress: race ${SAVE.cup.race + 1} of ${cupOf(SAVE.cup).courses.length}` : SAVE.ember ? '\nBoth cups won. Every course is open.' : SAVE.cleared ? '\nRift Cup won. The Ember Cup is waiting.' : '\nWin a place on the Rift Cup podium to open more courses.'); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
 function toLab() { G.mode = 'lab'; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function setPause(p) { G.pause = p; clearInput(); if (AC && wind) wind.gain.setTargetAtTime(0, AC.currentTime, .1); show(p ? 'paused' : null); }
 function drawSetup() {
   $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}">${l.name}</button>`).join(''); $('levelNote').textContent = LEVEL[SAVE.level].note;
-  const c = SAVE.cup, cup = c ? `<button class="cup" data-cup="go">Continue ${CUP_NAME}<small>Race ${c.race + 1} of ${CUP.length}: ${COURSES[CUP[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new">Start over<small>New cup at ${LEVEL[SAVE.level].name}</small></button>`
-    : `<button class="cup" data-cup="new" style="grid-column:1/-1">${CUP_NAME}<small>${CUP.length} races. Finish top 3 overall to win it.</small></button>`;
-  $('events').innerHTML = cup + COURSES.map((C, i) => { const open = i === 0 || SAVE.cleared, b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? 'Win the cup to unlock' : b ? `Best ${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
+  const c = SAVE.cup, at = c && cupOf(c);
+  const cupButton = (id, wide) => { const K = CUPS[id], open = !K.need || SAVE[K.need]; return `<button class="cup" data-cup="new" data-id="${id}" style="grid-column:span ${wide}" ${open ? '' : 'disabled'}>${K.name}<small>${!open ? 'Win the Rift Cup to unlock' : SAVE[K.won] ? 'Won' : id === 'ember' ? 'Starts on the volcano' : `${K.courses.length} races, top 3 wins`}</small></button>`; };
+  const cups = c ? `<button class="cup" data-cup="go" style="grid-column:span 2">Continue ${at.name}<small>Race ${c.race + 1} of ${at.courses.length}: ${COURSES[at.courses[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new" data-id="${c.id || 'rift'}">Start over<small>At ${LEVEL[SAVE.level].name}</small></button>${cupButton(at === CUPS.rift ? 'ember' : 'rift', 1)}`
+    : cupButton('rift', 2) + cupButton('ember', 2);
+  $('events').innerHTML = cups + COURSES.map((C, i) => { const open = courseOpen(i), b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? `Win the ${i === 3 ? 'Ember' : 'Rift'} Cup` : b ? `${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
   const t = document.body.classList.contains('touch'); $('how').textContent = t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Left thumb steers: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : `Arrows or WASD steer: ${SAVE.invert ? 'down' : 'up'} climbs. Shift brakes.`;
 }
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.level = +b.dataset.l; store(); drawSetup(); } };
-$('events').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.cup) { if (b.dataset.cup === 'new') { SAVE.cup = { level: SAVE.level, race: 0, pts: {}, time: {} }; store(); } startRace({ cup: true }); } else startRace({ cup: false, course: +b.dataset.course }); };
+$('events').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.cup) { if (b.dataset.cup === 'new') { SAVE.cup = { id: b.dataset.id, level: SAVE.level, race: 0, pts: {}, time: {} }; store(); } startRace({ cup: true }); } else startRace({ cup: false, course: +b.dataset.course }); };
 $('goRace').onclick = () => { drawSetup(); show('setup'); }; $('goDragon').onclick = toLab; $('goSettings').onclick = () => { backTo = 'title'; drawSettings(); show('settings'); };
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if (G.mode === 'lab') toTitle(); else show('title'); });
 async function startRace(run) {
   if (loading) return; if (run) RUN = run; if (RUN.cup && !SAVE.cup) RUN = { cup: false, course: 0 };
   if (SAVE.control === 'tilt' && !await enableTilt()) SAVE.control = 'stick';
-  G.level = RUN.cup ? SAVE.cup.level : SAVE.level; document.body.classList.toggle('tilt', SAVE.control === 'tilt'); await loadCourse(RUN.cup ? CUP[SAVE.cup.race] : RUN.course); newRace(); show(null); buildTrack(); playSong();
+  G.level = RUN.cup ? SAVE.cup.level : SAVE.level; document.body.classList.toggle('tilt', SAVE.control === 'tilt'); await loadCourse(RUN.cup ? cupOf(SAVE.cup).courses[SAVE.cup.race] : RUN.course); newRace(); show(null); buildTrack(); playSong();
 }
 $('restart').onclick = () => startRace(); $('again').onclick = () => { const r = G.result; if (r && r.cup && r.cup.done) { if (!r.cupShown) showCup(); else toTitle(); } else startRace(); };
 $('resume').onclick = () => setPause(false); $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab;
@@ -1150,7 +1192,7 @@ const shown = () => TRY ? { ...SAVE.dragon, [TRY.k]: TRY.v } : SAVE.dragon;
 const row = (k, i, n, note) => { const on = shown()[k] === i, trying = TRY && TRY.k === k && TRY.v === i, short = PRICE[k] - SAVE.gold; return `<button class="part ${on ? 'on' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${on}">${owns(k, i) ? '' : `<em>${PRICE[k]} gold</em>`}${n}${note ? `<small>${note}</small>` : ''}</button>` + (trying ? `<button class="btn main buy" data-buy="1" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `Need ${short} more gold` : `Buy for ${PRICE[k]} gold`}</button>` : ''); };
 function drawLab(keep) {
   const o = $('opts'), y = o.scrollTop; $('tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
-  o.innerHTML = [() => ['wings', 'tail', 'horns'].map(k => `<h3>${k[0].toUpperCase() + k.slice(1)}</h3>` + PARTS[k].map((p, i) => row(k, i, p.name, p.note)).join('')).join(''), () => sw('body', PAL.body, 'Scales') + sw('belly', PAL.belly, 'Belly') + sw('wing', PAL.wing, 'Wing sails') + sw('horn', PAL.horn, 'Horns and claws'), () => '<h3>Pattern</h3>' + PATTERNS.map((p, i) => row('pattern', i, p)).join('') + sw('mark', PAL.mark, 'Marking color'), () => '<h3>Breath</h3>' + FIRES.map((f, i) => row('fire', i, `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${f[1]};margin-right:9px;vertical-align:-2px"></span>${f[0]}`)).join('')][tab](); o.scrollTop = keep ? y : 0;
+  o.innerHTML = [() => `<h3>Name</h3><input id="dname" type="text" maxlength="14" placeholder="Name your dragon" aria-label="Dragon name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(SAVE.name)}">` + ['wings', 'tail', 'horns'].map(k => `<h3>${k[0].toUpperCase() + k.slice(1)}</h3>` + PARTS[k].map((p, i) => row(k, i, p.name, p.note)).join('')).join(''), () => sw('body', PAL.body, 'Scales') + sw('belly', PAL.belly, 'Belly') + sw('wing', PAL.wing, 'Wing sails') + sw('horn', PAL.horn, 'Horns and claws'), () => '<h3>Pattern</h3>' + PATTERNS.map((p, i) => row('pattern', i, p)).join('') + sw('mark', PAL.mark, 'Marking color'), () => '<h3>Breath</h3>' + FIRES.map((f, i) => row('fire', i, `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${f[1]};margin-right:9px;vertical-align:-2px"></span>${f[0]}`)).join('')][tab](); o.scrollTop = keep ? y : 0;
   $('stats').innerHTML = statsOf(shown()).map((v, i) => `<div><span>${STAT_NAMES[i]}</span><i style="--v:${v * 10}%"></i></div>`).join(''); $('gold').textContent = `${SAVE.gold} gold`;
 }
 function relook() { const m = G.me; m.cfg = shown(); m.look = look(m.cfg); store(); drawLab(true); }
@@ -1161,6 +1203,9 @@ $('opts').onclick = e => {
   const k = b.dataset.k, v = +b.dataset.v; if (owns(k, v)) { SAVE.dragon[k] = v; TRY = null; } else TRY = { k, v }; relook(); if (k === 'fire') { G.me.demo = 1.3; sfx.breath(1); }
   const buy = $('opts').querySelector('.buy'); if (buy) buy.scrollIntoView({ block: 'nearest' });
 };
+$('opts').oninput = e => { if (e.target.id === 'dname') { SAVE.name = e.target.value; store(); } };
+$('opts').onkeydown = e => { if (e.target.id === 'dname' && e.key === 'Enter') e.target.blur(); };
+$('opts').addEventListener('focusout', e => { if (e.target.id === 'dname') scrollTo(0, 0); }); // iPhones can leave the page nudged up after typing
 $('shuffle').onclick = () => { const q = n => Math.random() * n | 0, d = SAVE.dragon; for (const k in PRICE) d[k] = SAVE.own[k][q(SAVE.own[k].length)]; d.body = q(12); d.belly = q(8); d.wing = q(11); d.mark = q(8); d.horn = q(6); d.pattern = q(5); TRY = null; relook(); };
 { let id = null, x = 0, y = 0; canvas.addEventListener('pointerdown', e => { if (G.mode === 'lab') { id = e.pointerId; x = e.clientX; y = e.clientY; canvas.setPointerCapture(id); LAB.spin = false; } }); canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; LAB.yaw -= (e.clientX - x) * .009; LAB.pitch = clamp(LAB.pitch + (e.clientY - y) * .006, -.6, 1.2); x = e.clientX; y = e.clientY; }); canvas.addEventListener('pointerup', () => id = null); }
 $('dragon').addEventListener('pointerdown', e => { if (e.target.id === 'dragHint') return; });
@@ -1178,13 +1223,13 @@ function drawHud(dt) {
 function showResults() {
   const r = G.result, g = r.gold, c = r.cup; $('resTitle').textContent = r.place === 1 ? `You won ${r.name}` : `${ordinal(r.place)} in ${r.name}`;
   $('resNote').textContent = g ? `+${g.place + g.rings + g.hits} gold (finish ${g.place}, rings ${g.rings}, hits ${g.hits}). You have ${SAVE.gold - (c && c.done ? c.bonus : 0)}.` + (r.record ? ' New best time.' : '') : '';
-  $('resTable').innerHTML = r.rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.name}</td>${c ? `<td>+${x.pts}</td>` : ''}<td>${clock(x.time)}</td></tr>`).join('');
-  $('again').textContent = c ? (c.done ? 'Cup standings' : `Next race (${c.race + 1} of ${CUP.length})`) : 'Race again'; $('resDragon').textContent = 'Your dragon'; show('results');
+  $('resTable').innerHTML = r.rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.me ? esc(myName()) : x.name}</td>${c ? `<td>+${x.pts}</td>` : ''}<td>${clock(x.time)}</td></tr>`).join('');
+  $('again').textContent = c ? (c.done ? 'Cup standings' : `Next race (${c.race + 1} of ${CUPS[c.id].courses.length})`) : 'Race again'; $('resDragon').textContent = 'Your dragon'; show('results');
 }
 function showCup() {
-  const r = G.result, c = r.cup; r.cupShown = true; $('resTitle').textContent = c.rank === 1 ? `You won the ${CUP_NAME}` : `${ordinal(c.rank)} in the ${CUP_NAME}`;
-  $('resNote').textContent = c.bonus ? `Podium bonus +${c.bonus} gold. You have ${SAVE.gold}.` + (c.first ? ' Redstone Canyon and Gullfjord Dusk are now open for single races.' : '') : 'Finish in the top 3 overall to win the cup.';
-  $('resTable').innerHTML = c.table.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.name}</td><td>${x.pts} points</td></tr>`).join(''); $('again').textContent = 'Done';
+  const r = G.result, c = r.cup; r.cupShown = true; const K = CUPS[c.id]; $('resTitle').textContent = c.rank === 1 ? `You won the ${K.name}` : `${ordinal(c.rank)} in the ${K.name}`;
+  $('resNote').textContent = c.bonus ? `Podium bonus +${c.bonus} gold. You have ${SAVE.gold}.` + (c.first ? ' ' + K.opens : '') : 'Finish in the top 3 overall to win the cup.';
+  $('resTable').innerHTML = c.table.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td>${x.me ? esc(myName()) : x.name}</td><td>${x.pts} points</td></tr>`).join(''); $('again').textContent = 'Done';
 }
 
 /* ===== Main loop ===== */
@@ -1217,7 +1262,10 @@ const NEWS = [
   { n: 3, notes: ['The Rift Cup: three races. Finish top 3 overall to open every course for single races.',
     'Two new courses: Redstone Canyon and Gullfjord Dusk.',
     'Races now pay gold. Wings, tails, horns and fire colors are bought under Your dragon. Anything you were already wearing is yours.',
-    'When a new version is ready, a button appears so you can refresh, followed by a list of what changed.'] }
+    'When a new version is ready, a button appears so you can refresh, followed by a list of what changed.'] },
+  { n: 4, notes: ['Cinderfall Ravine: a volcanic course with lava, lavafalls and a crater lake. Watch for eruptions, and don\u2019t touch the lava.',
+    'The Ember Cup, unlocked by winning the Rift Cup, starts on the volcano and pays a bigger bonus.',
+    'You can name your dragon under Your dragon.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
