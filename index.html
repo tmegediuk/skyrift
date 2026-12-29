@@ -93,6 +93,8 @@
   #track i.me { width: 17px; height: 17px; top: -7px; margin-left: -8px; border: 3px solid #fff; z-index: 1; }
   #speed { position: absolute; left: 50%; bottom: calc(var(--b) + 12px); transform: translateX(-50%); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
   #speed small { font-size: 17px; }
+  #daring { position: absolute; left: 50%; bottom: calc(var(--b) + 58px); transform: translateX(-50%); width: 132px; text-align: center; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #daring i { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--f, 0%), rgba(19,26,36,.6) var(--f, 0%)); }
   #msg { position: absolute; left: 0; right: 0; top: 21%; text-align: center; font-size: 34px; opacity: 0; transition: opacity .2s; }
   #count { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: 120px; line-height: 1; }
   .tag { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 600; white-space: nowrap; will-change: transform; }
@@ -149,6 +151,7 @@
   <button id="pause" aria-label="Pause"><svg width="18" height="18" fill="currentColor"><rect x="2" y="1" width="5" height="16" rx="1"/><rect x="11" y="1" width="5" height="16" rx="1"/></svg></button>
   <div id="msg" class="n"></div>
   <div id="count" class="n"></div>
+  <div id="daring"><span id="dareName"></span><i></i></div>
   <div id="speed" class="n"></div>
   <div id="touch">
     <div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
@@ -844,7 +847,7 @@ const pt = (F, lat, y, along = 0) => [F.p[0] + F.r[0] * lat + F.f[0] * along, y,
 function capsule(s, a, b, r) { SOLIDS.push({ s, a, b, r }); }
 const UP = [0, 1, 0], STONE = [.24, .22, .21], WOOD = [.16, .085, .045], IRON = [.30, .075, .04], CREAM = [.62, .56, .46];
 function bridge(s, y, banner) {
-  const F = frameAt(s), B = solidBuilder(), half = F.w + 60, tw = F.w * .62 + 10, H = y + 46;
+  const F = frameAt(s), B = solidBuilder(), half = F.w + 60, tw = F.w * .62 + 10, H = y + 46; THREADS.push({ s, path: MAIN, top: lat => Math.abs(lat) < tw - 7 ? y - 3 : -1 });
   B.box(pt(F, 0, y), F.r, UP, F.f, half, 1.1, 4.2, WOOD); capsule(s, pt(F, -half, y), pt(F, half, y), 3.6);
   for (let l = -half; l < half; l += 7) for (const e of [-1, 1]) { B.beam(pt(F, l, y + 1, e * 4), pt(F, l, y + 3.2, e * 4), .16, WOOD); B.beam(pt(F, l, y + 3, e * 4), pt(F, l + 7, y + 3, e * 4), .12, WOOD); B.beam(pt(F, l, y - 1, e * 3.6), pt(F, l + 7, y - 5, e * 3.6), .28, IRON); B.beam(pt(F, l, y - 5, e * 3.6), pt(F, l + 7, y - 1, e * 3.6), .28, IRON); if (Math.round(l / 7) % 4 === 0) B.box(pt(F, l, y + 4, e * 4), F.r, UP, F.f, .42, .6, .42, [1, .55, .2], 1); }
   for (const t of [-1, 1]) { for (const e of [-1, 1]) B.box(pt(F, t * tw, (H - 16) / 2, e * 6), F.r, UP, F.f, 2.6, (H + 16) / 2, 2.2, STONE); for (const h of [y + 18, H - 3]) B.box(pt(F, t * tw, h), F.r, UP, F.f, 2.2, 2, 6.5, STONE); B.box(pt(F, t * tw, H + 1), F.r, UP, F.f, 3.4, 1.2, 9, IRON); capsule(s, pt(F, t * tw, -5), pt(F, t * tw, H), 6.5);
@@ -853,13 +856,13 @@ function bridge(s, y, banner) {
   for (let l = -half; l < half - 1; l += 6) for (const e of [-1, 1]) { B.beam(pt(F, l, cab(l), e * 5.4), pt(F, l + 6, cab(l + 6), e * 5.4), .34, [.08, .07, .07]); B.beam(pt(F, l, y, e * 5), pt(F, l, cab(l), e * 5.4), .1, [.08, .07, .07]); }
   B.done();
 }
-const ARCHES = [];
+const ARCHES = [], THREADS = [];
 function arch(s, H, R0, path = MAIN) {
   const F = frameAt(s, 0, path), W = F.w + 16, base = F.fl, c = a => pt(F, -Math.cos(a) * W, base - 8 + Math.sin(a) * (H + 8), Math.sin(a * 2.3 + s) * 7), nu = 44, nv = 16, dv = new DataView(new ArrayBuffer((nu + 1) * (nv + 1) * VSIZE)), I = [];
   const f = (u, v) => { const a = u * Math.PI, p = c(a), q = c(a + .01), d = V.norm(V.sub(q, p)), k = V.cross(d, F.f), b = v * 6.28318, thick = R0 * (1.25 - .35 * Math.sin(a)), r = thick * (1 + fbm(u * 9 + s, Math.cos(b) * 1.5 + 4, 3) * .75 + fbm(Math.sin(b) * 1.5, u * 9 + s, 3) * .5); return [0, 1, 2].map(i => p[i] + (F.f[i] * Math.cos(b) * .9 + k[i] * Math.sin(b)) * r); };
   for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = f(u, v), n0 = V.norm(V.cross(V.sub(f(u + .005, v), f(u - .005, v)), V.sub(f(u, v + .02), f(u, v - .02)))), o = V.sub(p, c(u * Math.PI)), n = V.dot(n0, o) < 0 ? V.mul(n0, -1) : n0; putVert(dv, (i * (nv + 1) + j) * VSIZE, ...p, n, sunSeen(...p), .8); if (i < nu && j < nv) { const k = i * (nv + 1) + j; I.push(k, k + nv + 1, k + 1, k + 1, k + nv + 1, k + nv + 2); } }
   const vao = groundVAO(dv.buffer); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.bindVertexArray(null); PROPS.rock.push({ vao, n: I.length, c: pt(F, 0, base + H / 2), r: W + H });
-  for (let i = 0; i < 12; i++) capsule(s, c(i / 12 * Math.PI), c((i + 1) / 12 * Math.PI), R0 * .95); ARCHES.push({ s, y: base + H * .42, path });
+  for (let i = 0; i < 12; i++) capsule(s, c(i / 12 * Math.PI), c((i + 1) / 12 * Math.PI), R0 * .95); ARCHES.push({ s, y: base + H * .42, path }); THREADS.push({ s, path, top: lat => Math.abs(lat) < W * .85 ? base - 8 + (H + 8) * Math.sqrt(1 - (lat / W) ** 2) - R0 : -1 });
 }
 function house(B, x, z, yaw, big, rand) {
   const y = heightAt(x, z), X = [Math.cos(yaw), 0, Math.sin(yaw)], Z = [-Math.sin(yaw), 0, Math.cos(yaw)], w = big ? 5 : 3 + rand() * 1.6, d = big ? 9 : 4 + rand() * 3, h = big ? 6 : 2.6 + rand() * 1.4, col = big ? [.07, .045, .035] : [[.33, .045, .03], [.33, .045, .03], [.40, .20, .045], [.52, .49, .43], [.05, .13, .17]][rand() * 5 | 0], roof = [.05, .055, .045], o = (a, b, c) => [x + X[0] * a + Z[0] * c, y + b, z + X[2] * a + Z[2] * c];
@@ -878,7 +881,7 @@ function temple(s) {
   for (const t of [-1, 1]) { for (let k = 0; k < 5; k++) B.box(pt(F, t * side, -6 + k * 16), F.r, UP, F.f, 6.5 - k * .5, 8, 7 - k * .5, k & 1 ? MOSS : STONE); capsule(s, pt(F, t * side, -5), pt(F, t * side, H + 4), 6); B.box(pt(F, t * side, 36, -7), F.r, UP, F.f, 1.6, 1, .3, [1, .62, .12], 1); }
   B.box(pt(F, 0, H + 6), F.r, UP, F.f, side + 8, 4, 5, STONE); capsule(s, pt(F, -side, H + 6), pt(F, side, H + 6), 5);
   for (let k = 1; k <= 3; k++) B.box(pt(F, 0, H + 7 + k * 5), F.r, UP, F.f, (side + 6) * (1 - k * .24), 2.6, 4.6 - k * .7, k & 1 ? MOSS : STONE);
-  B.box(pt(F, 0, H + 6, -5.2), F.r, UP, F.f, 2.4, 2.4, .3, [1, .62, .12], 1); B.done(); ARCHES.push({ s, y: 34, path: MAIN });
+  B.box(pt(F, 0, H + 6, -5.2), F.r, UP, F.f, 2.4, 2.4, .3, [1, .62, .12], 1); B.done(); ARCHES.push({ s, y: 34, path: MAIN }); THREADS.push({ s, path: MAIN, top: lat => Math.abs(lat) < side - 6 ? H : -1 });
 }
 function vines(v, rand) {
   const F = frameAt(v.s), B = solidBuilder(), half = F.w + 24, leaf = (p, k) => { const a = rand() * 6.28, x = Math.cos(a) * k, z = Math.sin(a) * k; B.quad([p[0] - x, p[1], p[2] - z], [p[0], p[1] + k * .7, p[2]], [p[0] + x, p[1], p[2] + z], [p[0], p[1] - k * .7, p[2]], LEAF); };
@@ -938,7 +941,7 @@ const G = { mode: 'load', t: 0, racers: [], me: null, level: 1, count: 0, shots:
 function makeRacer(cfg, name, dot) {
   const st = statsOf(cfg); return { cfg, name, dot, look: look(cfg), st, p: [0, 30, 0], yaw: 0, pitch: 0, roll: 0, yawV: 0, sp: 50, s: 0, lat: 0, path: MAIN, k: [0, 0, 0], in: { x: 0, y: 0 },
     cruise: 66 + (st[0] - 5) * .95, turn: 1.06 + (st[1] - 5) * .055, acc: .5 * (1 + (st[2] - 5) * .06), flapP: 9.5 + (st[2] - 5) * .55, tough: st[3], stam: 4, fire: 1, lock: false, pace: 1,
-    boost: 0, slow: 0, scorch: 0, frost: 0, shield: 0, inv: 0, tumble: 0, heat: 0, flapCd: 0, flapT: 0, draft: 0, scr: 0, item: null, itemT: 0, sun: 1, phase: Math.random() * 9, w1: 0, w2: 0, w3: 0, sweep: 0, bend: 0, bendP: 0, jaw: 0, bas: basis(0, 0, 0), trails: [[], []], finish: 0, ai: null, stray: 0 };
+    daring: 0, dareKind: null, dareT: 0, boost: 0, slow: 0, scorch: 0, frost: 0, shield: 0, inv: 0, tumble: 0, heat: 0, flapCd: 0, flapT: 0, draft: 0, scr: 0, item: null, itemT: 0, sun: 1, phase: Math.random() * 9, w1: 0, w2: 0, w3: 0, sweep: 0, bend: 0, bendP: 0, jaw: 0, bas: basis(0, 0, 0), trails: [[], []], finish: 0, ai: null, stray: 0 };
 }
 const mine = r => r === G.me && !r.auto;
 function track(r) {
@@ -949,7 +952,7 @@ function track(r) {
 function place(r, s, lat, y, path = MAIN) { const F = frameAt(s, lat, path); r.p = [F.p[0], y === undefined ? F.fl + 32 : y, F.p[2]]; r.yaw = F.yaw; r.pitch = r.roll = r.yawV = 0; r.k = [0, 0, 0]; r.s = r.ps = s; r.lat = lat; r.path = path; r.trails = [[], []]; }
 function respawn(r, s = r.s) { let y; for (const a of ARCHES) if (a.path === r.path && Math.abs(a.s - s) < 90) y = a.y; place(r, s, 0, y, r.path); r.sp = 42; r.inv = 1.6; r.tumble = 0; r.stray = 0; if (r === G.me) { CAM.snap = true; } }
 function crash(r, n) {
-  r.tumble = 1.35; r.k = V.add(V.mul(n, 26), V.mul(r.bas.f, r.sp * .12)); r.spin = (Math.random() < .5 ? -1 : 1) * 9; r.boost = 0;
+  r.daring = 0; r.tumble = 1.35; r.k = V.add(V.mul(n, 26), V.mul(r.bas.f, r.sp * .12)); r.spin = (Math.random() < .5 ? -1 : 1) * 9; r.boost = 0;
   for (let i = 0; i < 26; i++) puff(r.p[0], r.p[1], r.p[2], n[0] * 14 + (Math.random() - .5) * 26, 6 + Math.random() * 14, n[2] * 14 + (Math.random() - .5) * 26, .7 + Math.random() * .8, 1.5, 5, .34, .30, .27, .6, 0, 1);
   if (mine(r)) { G.shake = 1.3; R.hurt = .8; sfx.crash(); say('Crash!'); buzz(80); }
 }
@@ -967,6 +970,20 @@ function strike(t, by, kind) {
   if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : kind === 'lava' ? 'Scorched by lava' : kind === 'vine' ? 'Snagged in vines' : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
 }
 function burst(p, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 2 - 1, v = 10 + Math.random() * 22, q = Math.sqrt(1 - e * e); puff(p[0], p[1], p[2], Math.cos(a) * q * v, e * v, Math.sin(a) * q * v, .5 + Math.random() * .5, 1.5, .3, c[0] * 1.7, c[1] * 1.7, c[2] * 1.7, 1, .8); } }
+// Flying dangerously fills a meter; a full one is a burst of speed. Everyone can, though rivals make less of it.
+const DARE = { skim: .36, wall: .6, thread: .55, fade: .22 };
+function dare(r, dt) {
+  const share = r === G.me ? 1 : .3 + .4 * LEVEL[G.level].flap;
+  let kind = null, gain = 0;
+  if (r.boost <= 0 && r.scr <= 0 && !r.hover && r.sp > 45) {
+    const x = r.p[0], y = r.p[1], z = r.p[2], alt = y - Math.max(0, heightAt(x, z)), rx = Math.cos(r.yaw) * 11, rz = Math.sin(r.yaw) * 11;
+    if (alt < 7.5 && y > 2.9) { kind = 'Skimming'; gain += DARE.skim * dt; } // dragging in the water does not count
+    if (heightAt(x + rx, z + rz) > y - 1.5 || heightAt(x - rx, z - rz) > y - 1.5) { kind = 'Wall shave'; gain += DARE.wall * dt; }
+    for (const t of THREADS) if (t.path === r.path && r.ps < t.s && r.s >= t.s && r.s - r.ps < 30 && y < t.top(r.lat)) { kind = 'Threaded'; gain += DARE.thread; }
+  }
+  if (gain) { r.daring += gain * share; r.dareKind = kind; r.dareT = .25; } else { r.dareT -= dt; if (r.dareT <= 0) r.daring = Math.max(0, r.daring - DARE.fade * dt); }
+  if (r.daring >= 1) { r.daring = 0; r.boost = Math.max(r.boost, .9); r.sp += 6; if (mine(r)) { say(`${r.dareKind} boost`); sfx.gust(); buzz(25); } }
+}
 function stepRacer(r, dt) {
   for (const k of ['boost', 'slow', 'scorch', 'frost', 'shield', 'inv', 'flapCd', 'flapT', 'scr', 'itemT']) if (r[k] > 0) r[k] -= dt; r.heat = Math.max(0, r.heat - dt * .5);
   if (r.tumble > 0) { r.tumble -= dt; r.k[1] -= 24 * dt; for (let i = 0; i < 3; i++) r.p[i] += r.k[i] * dt; const h = Math.max(0, heightAt(r.p[0], r.p[2])) + 2; if (r.p[1] < h) { r.p[1] = h; r.k = V.mul(r.k, .6); r.k[1] = Math.abs(r.k[1]) * .4; } r.roll += r.spin * dt; r.pitch = Math.sin(r.tumble * 7) * .7; r.bas = basis(r.yaw, r.pitch, r.roll); animate(r, dt, true); if (r.tumble <= 0) respawn(r); return; }
@@ -985,7 +1002,7 @@ function stepRacer(r, dt) {
   if (r.p[1] - 2.2 < h) { const e = 3, nx = heightAt(r.p[0] - e, r.p[2]) - heightAt(r.p[0] + e, r.p[2]), nz = heightAt(r.p[0], r.p[2] - e) - heightAt(r.p[0], r.p[2] + e), n = V.norm([nx, 2 * e, nz]), pen = (h - r.p[1] + 2.2) * n[1] + .1; r.p = V.add(r.p, V.mul(n, pen)); touchWall(r, n, dt); }
   for (const v of VINES) if (r.path === MAIN && r.ps < v.s && r.s >= v.s && r.lat * v.side > 3 && r.p[1] < v.top) strike(r, null, 'vine');
   for (const o of SOLIDS) if (Math.abs(o.s - r.s) < 90 && r.tumble <= 0) { const ab = V.sub(o.b, o.a), t = clamp(V.dot(V.sub(r.p, o.a), ab) / V.dot(ab, ab), 0, 1), d = V.sub(r.p, V.add(o.a, V.mul(ab, t))), l = V.len(d); if (l < o.r + 1.9) { const n = V.norm(d); r.p = V.add(r.p, V.mul(n, o.r + 1.95 - l)); touchWall(r, n, dt); } }
-  track(r);
+  track(r); dare(r, dt);
   const q = pathAt(r.path, r.s); if (Math.abs(r.lat) > q.w + 150) { r.stray += dt; if (mine(r)) say('Back to the fjord'); if (r.stray > 1.4) respawn(r); } else r.stray = 0;
   animate(r, dt);
 }
@@ -1060,7 +1077,7 @@ function newRace() {
 }
 function stepRace(dt) {
   if (G.count > 0) { const n = Math.ceil(G.count - .99); G.count -= dt; const m = Math.ceil(G.count - .99); if (m !== n && m >= 1) sfx.beep(0); if (G.count < 1.35 && G.count > 1 && G.me.in.flap) G.early = 1;
-    if (G.count <= 1 && !G.go) { G.go = true; sfx.beep(1); sfx.roar(); for (const r of G.racers) { r.hover = false; r.sp = 48; r.flapT = .8; r.roarT = .8; } if (G.early) { G.me.boost = 1.1; say('Perfect launch'); } }
+    if (G.count <= 1 && !G.go) { G.go = true; sfx.beep(1); sfx.roar(); for (const r of G.racers) { r.hover = false; r.sp = 48; r.flapT = .8; r.roarT = .8; } if (G.early) { G.me.boost = 1.1; say('Perfect launch'); } else if (!G.me.auto && (SAVE.dareTips || 0) < 3) { SAVE.dareTips = (SAVE.dareTips || 0) + 1; store(); say('Fly low or close to walls to boost'); G.msgT = 3.5; } }
   } if (G.count > 1) { G.go = false; for (const r of G.racers) { r.p[1] += Math.sin(r.phase) * dt * 1.6; animate(r, dt); } return; }
   G.t += dt; const me = G.me; let pack = 0; for (const r of G.racers) if (r !== me) pack += r.s / 5;
   for (const r of G.racers) { if (r !== me || r.auto || r.finish) think(r, dt); if (r !== me) { const lv = LEVEL[G.level], ref = me.finish ? pack : mix(pack, me.s, .5), gap = ref - r.s; r.pace = r.base * (1 + (gap > 0 ? clamp(gap / 420, 0, 1) * (lv.band + .06) : clamp(gap / 420, -1, 0) * (lv.band + .02))); } stepRacer(r, dt); stepFire(r, dt); if (r.in.item) { r.in.item = false; useItem(r); }
@@ -1190,7 +1207,7 @@ let RUN = { cup: false, course: 0 }, loading = false, TRY = null;
 async function loadCourse(i) {
   if (CUR === COURSES[i]) return; loading = true; G.mode = 'load'; show('load'); $('bar').style.width = '0'; $('loadMsg').textContent = `Carving ${COURSES[i].place}`; await breathe();
   for (const [f, o] of GC.splice(0)) gl[f](o); if (TEX.map) gl.deleteTexture(TEX.map);
-  TERRA.chunks = []; PROPS.rock = []; PROPS.solid = []; PROPS.falls = []; for (const l of [SOLIDS, ARCHES, RINGS, ORBS, CLOUDS]) l.length = 0; for (const p of PUFF.a) p.life = 0; nearCells.clear(); tiles.clear(); MAP.h.fill(NaN); DRAGONS = [];
+  TERRA.chunks = []; PROPS.rock = []; PROPS.solid = []; PROPS.falls = []; for (const l of [THREADS, SOLIDS, ARCHES, RINGS, ORBS, CLOUDS]) l.length = 0; for (const p of PUFF.a) p.life = 0; nearCells.clear(); tiles.clear(); MAP.h.fill(NaN); DRAGONS = [];
   setCourse(COURSES[i]); await buildGround(p => $('bar').style.width = p * 94 + '%'); makeMapTexture(); buildProps(); placeContent();
   let bs = -1e9; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } }
   SHOW_S.title = sAt(CUR.showZ); loading = false;
@@ -1261,6 +1278,7 @@ let msgText = ''; function say(t) { msgText = t; G.msgT = 1.7; }
 function buildTrack() { $('track').innerHTML = G.racers.map(r => `<i class="${r === G.me ? 'me' : ''}" style="background:${r === G.me ? '#ffb454' : r.dot}"></i>`).join(''); $('tags').innerHTML = RIVALS.map(r => `<div class="tag" style="color:${r.dot}">${r.name}</div>`).join(''); for (const k in HUD) delete HUD[k]; }
 function drawHud(dt) {
   const me = G.me, L = FINISH_S - START_S; setT('place', G.done ? '' : `${G.order.indexOf(me) + 1}<small>/6</small>`); setT('clock', clock(me.finish || G.t)); setT('speed', `${Math.round(me.sp * 2.24)}<small> mph</small>`); setT('count', G.count > 1 ? String(Math.min(3, Math.ceil(G.count - .99))) : G.count > 0 ? 'Fly!' : ''); setT('msg', msgText); G.msgT -= dt; $('msg').style.opacity = G.msgT > 0 ? 1 : 0;
+  const dd = me.daring > .02 && !G.done; $('daring').style.opacity = dd ? 1 : 0; if (dd) { setT('dareName', me.dareKind); $('daring').lastElementChild.style.setProperty('--f', Math.round(me.daring * 100) + '%'); }
   [...$('track').children].forEach((e, i) => e.style.left = clamp((G.racers[i].s - START_S) / L, 0, 1) * 100 + '%'); const fl = Math.round(me.stam * 25) + '%', fi = Math.round(me.fire * 100) + '%';
   $('bFlap').firstElementChild.style.setProperty('--f', fl); $('bFire').firstElementChild.style.setProperty('--f', fi); $('gFlap').style.setProperty('--f', fl); $('gFire').style.setProperty('--f', fi); $('bFire').style.opacity = me.lock ? .5 : 1; setT('tItem', me.item ? ITEMS[me.item].svg : 'Item'); setT('kItem', me.item ? ITEMS[me.item].svg : 'Item: E'); $('bItem').style.borderColor = me.item ? 'var(--gold)' : '';
   [...$('tags').children].forEach((e, i) => { const r = G.racers[i], p = V.add(r.p, [0, 5, 0]), m = R.vp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], d = V.len(V.sub(r.p, CAM.p)); if (w < 1 || d > 260 || d < 9 || G.done) { e.style.opacity = 0; return; } const x = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, y = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w; e.style.opacity = Math.abs(x) < 1 && y < .8 ? .9 * (1 - d / 260) + .1 : 0; e.style.transform = `translate(${(x * .5 + .5) * innerWidth}px,${(.5 - y * .5) * innerHeight}px) translate(-50%,-100%)`; });
@@ -1313,7 +1331,9 @@ const NEWS = [
     'You can name your dragon under Your dragon.'] },
   { n: 5, notes: ['Emerald Gorge: a jungle course with thick canopy, waterfalls, temple gates and root arches.',
     'Hanging vine curtains snag you and slow you down. Fly through the open side, or over the top.',
-    'The Verdant Cup, unlocked by winning the Rift Cup, starts in the jungle.'] }
+    'The Verdant Cup, unlocked by winning the Rift Cup, starts in the jungle.'] },
+  { n: 6, notes: ['Skill boosts: skim low, shave a wall, or thread under arches, bridges and temple gates to fill a meter. A full meter is a burst of speed.',
+    'Rivals can do it too.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
