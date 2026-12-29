@@ -76,8 +76,8 @@
   #hud.on { display: block; }
   #place { position: absolute; left: calc(var(--l) + 20px); top: calc(var(--t) + 8px); font-size: 58px; line-height: 1; }
   #place small { font-size: 24px; opacity: .85; }
-  #clock { position: absolute; right: calc(var(--r) + 74px); top: calc(var(--t) + 16px); font-size: 24px; font-variant-numeric: tabular-nums; }
-  #pause { position: absolute; right: calc(var(--r) + 16px); top: calc(var(--t) + 10px); width: 44px; height: 44px; pointer-events: auto; border-radius: 6px; background: rgba(19,26,36,.5); }
+  #clock { position: absolute; right: calc(var(--r) + 82px); top: calc(var(--t) + 16px); font-size: 24px; font-variant-numeric: tabular-nums; }
+  #pause { position: absolute; right: calc(var(--r) + 16px); top: calc(var(--t) + 10px); width: 52px; height: 52px; z-index: 2; touch-action: none; pointer-events: auto; border-radius: 6px; background: rgba(19,26,36,.5); }
   #track { position: absolute; left: 50%; top: calc(var(--t) + 26px); width: 38vw; margin-left: -19vw; height: 3px; border-radius: 2px; background: rgba(246,238,226,.4); }
   #track i { position: absolute; top: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; border: 1px solid rgba(0,0,0,.4); }
   #track i.me { width: 17px; height: 17px; top: -7px; margin-left: -8px; border: 3px solid #fff; z-index: 1; }
@@ -771,9 +771,9 @@ function buildProps() {
 
 /* ===== Race content ===== */
 const LEVEL = [
-  { name: 'Fledgling', note: 'Rivals hold back. Good for learning the fjord.', pace: .86, flap: .35, aggro: .35, band: .05 },
-  { name: 'Skyborne', note: 'A close race if you use your flaps and dives.', pace: .945, flap: .7, aggro: .7, band: .045 },
-  { name: 'Wyrmlord', note: 'They know every line and want you in the water.', pace: 1.0, flap: 1, aggro: 1.1, band: .03 }];
+  { name: 'Fledgling', note: 'Rivals hold back. Good for learning the fjord.', pace: .93, flap: .55, aggro: .5, band: .05 },
+  { name: 'Skyborne', note: 'A close race if you use your flaps and dives.', pace: .97, flap: .8, aggro: .85, band: .045 },
+  { name: 'Wyrmlord', note: 'They know every line and want you in the water.', pace: 1.03, flap: 1, aggro: 1.25, band: .035 }];
 const RIVALS = [
   { name: 'Cinder', dot: '#ff5a2a', pace: 1.0, alt: 26, wide: 14, aggro: 1.5, cut: .5, cfg: { wings: 3, tail: 3, horns: 2, body: 11, belly: 6, wing: 0, mark: 2, horn: 2, pattern: 3, fire: 0 } },
   { name: 'Brineclaw', dot: '#46c6b9', pace: .99, alt: 11, wide: 20, aggro: .6, cut: .1, cfg: { wings: 0, tail: 2, horns: 0, body: 4, belly: 3, wing: 4, mark: 4, horn: 4, pattern: 1, fire: 1 } },
@@ -911,7 +911,7 @@ const brain = (d, lv) => { const cutRoll = Math.random() < d.cut * (.5 + lv.flap
 
 /* ===== Race flow ===== */
 function newRace() {
-  const lv = LEVEL[G.level]; G.racers = RIVALS.map(d => { const r = makeRacer(d.cfg, d.name, d.dot); r.ai = brain(d, lv); r.base = lv.pace * d.pace; return r; }); const me = G.me = makeRacer(SAVE.dragon, 'You', '#ffffff'); me.ai = brain({ cut: .5, alt: 26, wide: 12, aggro: 1 }, LEVEL[1]); me.base = 1; me.auto = G.auto; G.racers.push(me);
+  const lv = LEVEL[G.level]; G.racers = RIVALS.map(d => { const r = makeRacer(d.cfg, d.name, d.dot); r.ai = brain(d, lv); r.base = lv.pace * d.pace; return r; }); const me = G.me = makeRacer(SAVE.dragon, 'You', '#ffffff'); me.ai = brain({ cut: .5, alt: 26, wide: 12, aggro: 1 }, { flap: .7, aggro: .7 }); me.base = 1; me.auto = G.auto; G.racers.push(me);
   const grid = G.racers.slice(0, 5).sort(() => Math.random() - .5).concat(me); grid.forEach((r, i) => { place(r, START_S - (i / 3 | 0) * 22, [-19, 0, 19][i % 3], 27 + (i % 2) * 3); r.sp = 0; r.hover = true; r.bas = basis(r.yaw, .1, 0); });
   DRAGONS = G.racers; G.shots = []; G.mists = []; for (const g of RINGS) g.got = 0; for (const o of ORBS) o.off = 0; G.order = grid.slice(); G.t = 0; G.count = 3.99; G.early = 0; G.mode = 'race'; G.pause = false; G.done = false; CAM.snap = true; G.msgT = 0; R.hurt = 0; G.lastN = 0; clearInput();
 }
@@ -950,7 +950,7 @@ function moveCam(dt) {
 }
 
 /* ===== Saves and settings ===== */
-const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0 }, control: 'stick', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0 };
+const KEY = 'skyrift.save', SAVE = { dragon: { wings: 0, tail: 0, horns: 0, body: 0, belly: 0, wing: 1, mark: 0, horn: 1, pattern: 1, fire: 0 }, control: 'stick', stickUp: 'dive', invert: false, sens: 1, gfx: 'auto', vol: .8, fx: !matchMedia('(prefers-reduced-motion: reduce)').matches, level: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(SAVE, s, { dragon: { ...SAVE.dragon, ...s.dragon } }); } catch (e) {}
 { const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 5, fire: 4 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
@@ -1005,7 +1005,7 @@ function onTilt(e) {
 async function enableTilt() { if (tiltOn) return true; const D = window.DeviceOrientationEvent; if (!D) return false; if (D.requestPermission) { try { if (await D.requestPermission() !== 'granted') return false; } catch (e) { return false; } } addEventListener('deviceorientation', onTilt); tiltOn = true; return true; }
 function readInput(dt) {
   const c = G.me.in, k = IN.keys, tk = (v, a, b) => v + ((b ? 1 : 0) - (a ? 1 : 0) - v) * ease(9, dt); IN.kx = tk(IN.kx, k.l, k.r); IN.ky = tk(IN.ky, k.d, k.u); const t = SAVE.control === 'tilt' && tiltOn;
-  c.x = clamp(IN.kx + (t ? IN.tx : IN.sx), -1, 1); c.y = clamp(IN.ky + (t ? IN.ty : IN.sy), -1, 1) * (SAVE.invert ? -1 : 1); c.flap = IN.flap || !!k.flap; c.brake = IN.brake || !!k.brake; c.fire = IN.fire || !!k.fire;
+  c.x = clamp(IN.kx + (t ? IN.tx : IN.sx), -1, 1); c.y = clamp((IN.ky + (t ? IN.ty : 0)) * (SAVE.invert ? -1 : 1) + (t ? 0 : IN.sy * (SAVE.stickUp === 'dive' ? -1 : 1)), -1, 1); c.flap = IN.flap || !!k.flap; c.brake = IN.brake || !!k.brake; c.fire = IN.fire || !!k.fire;
 }
 
 /* ===== Screens ===== */
@@ -1016,15 +1016,17 @@ function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; const m = G.
 function toLab() { G.mode = 'lab'; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function setPause(p) { G.pause = p; clearInput(); if (AC && wind) wind.gain.setTargetAtTime(0, AC.currentTime, .1); show(p ? 'paused' : null); }
-function drawSetup() { $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}"><b>${l.name}</b>${l.note}</button>`).join(''); const t = document.body.classList.contains('touch'); $('how').textContent = (t ? (SAVE.control === 'tilt' ? 'Tilt to steer. Pull the top edge toward you to climb.' : 'Steer with your left thumb: push up to climb.') : 'Steer with the arrow keys or WASD: up climbs. Shift brakes.') + ' Flap for bursts of speed, dive to go faster, and fly through the golden rings.'; }
+function drawSetup() { $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}"><b>${l.name}</b>${l.note}</button>`).join(''); const t = document.body.classList.contains('touch'); $('how').textContent = (t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Steer with your left thumb: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : 'Steer with the arrow keys or WASD: ' + (SAVE.invert ? 'down' : 'up') + ' climbs. Shift brakes.') + ' Flap for bursts of speed, dive to go faster, and fly through the golden rings.'; }
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.level = +b.dataset.l; store(); drawSetup(); } };
 $('goRace').onclick = () => { drawSetup(); show('setup'); }; $('goDragon').onclick = toLab; $('goSettings').onclick = () => { backTo = 'title'; drawSettings(); show('settings'); };
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if (G.mode === 'lab') toTitle(); else show('title'); });
 async function startRace() { if (SAVE.control === 'tilt' && !await enableTilt()) { SAVE.control = 'stick'; } G.level = SAVE.level; document.body.classList.toggle('tilt', SAVE.control === 'tilt'); newRace(); show(null); buildTrack(); playSong(); }
-$('start').onclick = $('again').onclick = $('restart').onclick = startRace; $('resume').onclick = () => setPause(false); $('pause').onclick = () => { if (!G.done) setPause(true); }; $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab; $('recenter').onclick = () => { IN.zero = null; };
+$('start').onclick = $('again').onclick = $('restart').onclick = startRace; $('resume').onclick = () => setPause(false); $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab;
+// iPhones send no click while another finger is down, so in-race buttons act on the touch itself
+for (const [id, f] of [['pause', () => { if (G.mode === 'race' && !G.done && !G.pause) setPause(true); }], ['recenter', () => { IN.zero = null; }]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); $(id).addEventListener('click', f); $(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false }); }
 $('pSettings').onclick = () => { backTo = 'paused'; drawSettings(); show('settings'); }; $('setDone').onclick = () => show(backTo);
 const SETS = [
-  ['control', 'Steering', 'Tilt works on phones and tablets', [['stick', 'Joystick'], ['tilt', 'Tilt']]], ['invert', 'Up and down', '', [[false, 'Up climbs'], [true, 'Inverted']]], ['sens', 'Tilt sensitivity', '', [.5, 1.8, .1]],
+  ['control', 'Steering', 'Tilt works on phones and tablets', [['stick', 'Joystick'], ['tilt', 'Tilt']]], ['stickUp', 'Pushing the joystick up', '', [['dive', 'Dives'], ['climb', 'Climbs']]], ['invert', 'Tilt and keyboard up/down', '', [[false, 'Normal'], [true, 'Inverted']]], ['sens', 'Tilt sensitivity', '', [.5, 1.8, .1]],
   ['gfx', 'Graphics', 'Auto lowers detail if the game slows down', [['auto', 'Auto'], ['1', 'Low'], ['2', 'Medium'], ['3', 'High']]], ['fx', 'Shake and speed blur', '', [[true, 'On'], [false, 'Off']]], ['vol', 'Volume', '', [0, 1, .05]]];
 function drawSettings() { $('setRows').innerHTML = SETS.map(([k, n, h, o]) => `<div class="row"><div>${n}${h ? `<small>${h}</small>` : ''}</div>${Array.isArray(o[0]) ? `<div class="seg">${o.map(([v, t], i) => `<button data-k="${k}" data-i="${i}" class="${SAVE[k] === v ? 'on' : ''}" aria-pressed="${SAVE[k] === v}">${t}</button>`).join('')}</div>` : `<input type="range" aria-label="${n}" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${SAVE[k]}">`}</div>`).join(''); }
 $('setRows').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, v = SETS.find(s => s[0] === k)[3][b.dataset.i][0]; if (k === 'control' && v === 'tilt' && !await enableTilt()) { const s = b.closest('.row').querySelector('small'); s.textContent = 'Motion access was refused or is not available here'; return; } SAVE[k] = v; if (k === 'control') document.body.classList.toggle('tilt', v === 'tilt'); if (k === 'gfx') pickQuality(); store(); drawSettings(); };
