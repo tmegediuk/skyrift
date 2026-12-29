@@ -133,7 +133,7 @@
   #closeNews { flex: none; text-align: center; }
   #turn { position: fixed; inset: 0; z-index: 9; display: none; place-content: center; text-align: center; background: var(--ink); padding: 30px; } #turn svg { margin: 0 auto 16px; }
   @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
-  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events { grid-template-columns: repeat(4, 1fr) !important; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
+  @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events { grid-template-columns: repeat(15, 1fr) !important; gap: 6px !important; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
     #stats { padding: 7px 14px; } #labFoot { padding: 7px 14px; } #results td { padding: 3px 8px; } #title nav { gap: 6px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -262,11 +262,11 @@ const sAt = z => { let lo = 0; for (const p of MAIN.pts) { if (p[1] < z) break; 
 
 /* Looks: everything a shader needs to paint one kind of country */
 const FJORD_LOOK = { sun: [.16, .30, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [1, 1, 1], u: {
-  uLava: [0], SUNC: [3.5, 2.31, 1.26], uLow: [.27, .35, .49], uLowS: [.98, .58, .31], uMid: [.30, .37, .52], uMidS: [.78, .53, .42], uTop: [.10, .19, .37], uGlo: [1, .55, .2],
+  uLava: [0], uJung: [0], SUNC: [3.5, 2.31, 1.26], uLow: [.27, .35, .49], uLowS: [.98, .58, .31], uMid: [.30, .37, .52], uMidS: [.78, .53, .42], uTop: [.10, .19, .37], uGlo: [1, .55, .2],
   uAmbG: [.19, .17, .17], uAmbS: [.33, .42, .60], uRockA: [.045, .045, .052], uRockB: [.33, .295, .27], uRockT: [1.12, .93, .78], uGrassA: [.075, .10, .032], uGrassB: [.24, .19, .06],
   uTh: [1, 1, 0, .00037], uDeep: [.010, .050, .070], uShal: [.022, .10, .105], uTreeA: [.022, .045, .026], uTreeB: [.075, .085, .03], uLeaf: [.23, .115, .025] } };
 const DESERT_LOOK = { sun: [-.30, .38, -1], cloud: .4, trees: .025, terrace: 1, peaks: 170, puff: [1.05, .80, .62], u: {
-  uLava: [0], SUNC: [3.9, 2.35, 1.2], uLow: [.55, .33, .31], uLowS: [1.1, .52, .22], uMid: [.36, .36, .52], uMidS: [.85, .46, .34], uTop: [.08, .17, .41], uGlo: [1, .45, .15],
+  uLava: [0], uJung: [0], SUNC: [3.9, 2.35, 1.2], uLow: [.55, .33, .31], uLowS: [1.1, .52, .22], uMid: [.36, .36, .52], uMidS: [.85, .46, .34], uTop: [.08, .17, .41], uGlo: [1, .45, .15],
   uAmbG: [.25, .13, .09], uAmbS: [.32, .36, .55], uRockA: [.14, .040, .022], uRockB: [.52, .21, .085], uRockT: [1.15, .88, .72], uGrassA: [.13, .10, .035], uGrassB: [.33, .17, .065],
   uTh: [.3, 0, 1, .00028], uDeep: [.030, .055, .042], uShal: [.085, .115, .070], uTreeA: [.045, .055, .022], uTreeB: [.11, .095, .035], uLeaf: [.14, .09, .03] } };
 const DUSK_LOOK = { sun: [.20, .22, -1], cloud: 1, trees: 1, terrace: 0, peaks: 430, puff: [.72, .58, .82], u: {
@@ -274,9 +274,14 @@ const DUSK_LOOK = { sun: [.20, .22, -1], cloud: 1, trees: 1, terrace: 0, peaks: 
   uAmbG: [.14, .11, .17], uAmbS: [.24, .30, .60], uTh: [1, 1, 0, .00040], uDeep: [.008, .030, .068], uShal: [.018, .060, .105] } };
 
 const VOLCANO_LOOK = { sun: [.14, .20, -1], cloud: .9, trees: .035, terrace: 0, peaks: 360, lava: true, puff: [.30, .20, .18], u: {
-  uLava: [1], SUNC: [2.5, 1.05, .62], uLow: [.20, .07, .06], uLowS: [.95, .24, .07], uMid: [.10, .055, .075], uMidS: [.40, .11, .08], uTop: [.022, .018, .035], uGlo: [1, .30, .06],
+  uLava: [1], uJung: [0], SUNC: [2.5, 1.05, .62], uLow: [.20, .07, .06], uLowS: [.95, .24, .07], uMid: [.10, .055, .075], uMidS: [.40, .11, .08], uTop: [.022, .018, .035], uGlo: [1, .30, .06],
   uAmbG: [.22, .085, .045], uAmbS: [.22, .22, .32], uRockA: [.018, .016, .018], uRockB: [.135, .100, .090], uRockT: [1.3, .85, .70], uGrassA: [.03, .025, .02], uGrassB: [.07, .045, .03],
   uTh: [0, 0, .35, .00033], uDeep: [.05, .012, .006], uShal: [.2, .05, .01], uTreeA: [.006, .005, .005], uTreeB: [.018, .012, .010], uLeaf: [.05, .018, .008] } };
+
+const JUNGLE_LOOK = { sun: [.20, .46, -1], cloud: 1.25, trees: 1.7, terrace: 0, peaks: 240, jungle: true, puff: [.86, 1.0, .92], u: {
+  uLava: [0], uJung: [1], SUNC: [3.3, 2.75, 1.55], uLow: [.22, .40, .38], uLowS: [.85, .80, .42], uMid: [.20, .42, .52], uMidS: [.55, .68, .52], uTop: [.045, .19, .40], uGlo: [1, .78, .28],
+  uAmbG: [.11, .17, .08], uAmbS: [.28, .44, .50], uRockA: [.030, .040, .025], uRockB: [.25, .24, .15], uRockT: [.86, 1.04, .80], uGrassA: [.012, .058, .012], uGrassB: [.085, .185, .020],
+  uTh: [1, 0, .15, .00046], uDeep: [.004, .055, .048], uShal: [.020, .215, .160], uTreeA: [.010, .062, .012], uTreeB: [.095, .200, .018], uLeaf: [.17, .19, .018] } };
 
 const FJORD = { name: 'Gullfjord Run', place: 'the fjord', look: FJORD_LOOK, falls: 15, showZ: -3250,
   pts: [[0, 420, 125, -14, 230], [0, -100, 118, -14, 240], [30, -700, 95, -14, 260], [240, -1200, 80, -14, 280], [430, -1700, 72, -14, 290], [350, -2250, 62, -14, 300],
@@ -312,13 +317,27 @@ const VOLCANO = { name: 'Cinderfall Ravine', place: 'the ravine', look: VOLCANO_
   gates: [-1150, -2900, -4500, -6150, -7450, -9100], orbs: [-330, -1850, -2680, -3700, -5150, -5850, -6500, -7680, -8900, -10250],
   // eruptions: distance down the course, then how far across
   vents: [[-1280, -16], [-2000, 18], [-2750, -15], [-3500, 17], [-5000, -55], [-5200, 35], [-5450, -5], [-5650, 75], [-5880, -45], [-6480, 14], [-7150, -18], [-8420, 16], [-9520, -15], [-10350, 26]] };
+const JUNGLE = { name: 'Emerald Gorge', place: 'the gorge', look: JUNGLE_LOOK, falls: 24, showZ: -4650,
+  pts: [[0, 420, 115, -14, 220], [0, -100, 105, -14, 230], [-90, -600, 70, -14, 250], [-420, -950, 56, -14, 260], [-380, -1500, 50, -14, 270], [0, -1850, 52, -14, 270],
+    [350, -2200, 48, -14, 280], [400, -2750, 60, -14, 260], [100, -3100, 80, -14, 240], [-250, -3450, 54, -14, 270], [-200, -4000, 50, -14, 290], [150, -4350, 70, -14, 260],
+    [300, -4900, 130, -14, 230], [150, -5350, 150, -14, 230], [-150, -5750, 75, -14, 260], [-400, -6150, 52, 20, 220], [-420, -6600, 52, 66, 170], [-300, -7000, 62, 28, 200],
+    [-420, -7500, 80, -14, 260], [-750, -7900, 68, -14, 270], [-800, -8450, 58, -14, 280], [-520, -8900, 62, -14, 280], [-150, -9250, 52, -14, 290], [100, -9700, 72, -14, 260],
+    [0, -10200, 100, -14, 240], [0, -10550, 110, -14, 230], [0, -11300, 120, -14, 220]],
+  short: [[-420, -7500, 55, -14, 260], [-460, -7850, 28, -14, 280], [-500, -8200, 26, -14, 280], [-470, -8550, 27, -14, 280], [-520, -8900, 55, -14, 270]],
+  shelves: [], ships: [],
+  stacks: [[-2550, 36, 12, 90], [-4700, -62, 22, 110], [-4950, 88, 26, 140], [-5200, -95, 24, 120], [-5450, 90, 20, 100], [-10150, -62, 16, 85]],
+  bridges: [[-2850, 66], [-7750, 72]], arches: [[-800, 64, 11], [-2000, 56, 9], [-3700, 60, 10], [-7050, 72, 10], [-8300, 62, 11], [-9520, 58, 10]],
+  gates: [-1100, -3000, -5300, -6600, -8000, -10050], orbs: [-350, -1500, -2350, -3900, -5000, -5700, -6850, -7600, -9300, -10350],
+  temples: [-1280, -4150, -9050],
+  // vine curtains: distance down the course, then which half they hang across
+  vines: [[-1650, 1], [-3300, -1], [-4500, 1], [-7350, -1], [-8650, 1], [-9850, -1]] };
 // The fjord flown from the far end, at dusk
 function mirrored(C, name, look) {
   const fz = z => -10880 - z, flip = P => P.slice().reverse().map(p => [p[0], fz(p[1]), p[2], p[3], p[4]]), f = L => L.map(e => [fz(e[0]), ...e.slice(1)]);
   return { ...C, name, look, showZ: fz(C.showZ), pts: flip(C.pts), short: flip(C.short), shelves: f(C.shelves), stacks: f(C.stacks), bridges: f(C.bridges), arches: f(C.arches), ships: f(C.ships), gates: C.gates.map(fz), orbs: C.orbs.map(fz) };
 }
-const COURSES = [FJORD, CANYON, mirrored(FJORD, 'Gullfjord Dusk', DUSK_LOOK), VOLCANO];
-let VENTS = [], CUR = null, TH = FJORD_LOOK, MAIN, SHORT, PATHS, START_S, FINISH_S, SHELVES, STACKS;
+const COURSES = [FJORD, CANYON, mirrored(FJORD, 'Gullfjord Dusk', DUSK_LOOK), VOLCANO, JUNGLE];
+let VINES = [], VENTS = [], CUR = null, TH = FJORD_LOOK, MAIN, SHORT, PATHS, START_S, FINISH_S, SHELVES, STACKS;
 function setCourse(C) {
   CUR = C; TH = C.look;
   MAIN = { pts: buildPath(C.pts), s0: 0, ds: STEP }; MAIN.len = (MAIN.pts.length - 1) * STEP;
@@ -328,6 +347,7 @@ function setCourse(C) {
   START_S = segNearest(MAIN, 0, 40, 0, 1e9).s; FINISH_S = segNearest(MAIN, 0, -10560, 0, 1e9).s;
   SHELVES = C.shelves.map(([z, half, side, depth]) => [sAt(z), half, side, depth]);
   STACKS = C.stacks.map(([z, lat, r, h]) => { const q = pathAt(MAIN, sAt(z)); return { x: q.x - q.dz * lat, z: q.z + q.dx * lat, r, h }; });
+  VINES = (C.vines || []).map(([z, side]) => ({ s: sAt(z), side, top: 70 }));
   VENTS = (C.vents || []).map(([z, lat], i) => { const q = pathAt(MAIN, sAt(z)); return { s: sAt(z), p: [q.x - q.dz * lat, 0, q.z + q.dx * lat], phase: i * 1.9 % 6 }; });
   SUN.splice(0, 3, ...V.norm(TH.sun));
 }
@@ -419,7 +439,7 @@ function makeTile(ti, tj, n) {
     const x = X + i * c, z = Z + j * c, sun = drop ? 1 : sunSeen(x, y + 2, z); let ao = 1; if (n === 40) { const r = 32; const av = (mapH(x + r, z) + mapH(x - r, z) + mapH(x, z + r) + mapH(x, z - r)) / 4; ao = clamp(.78 - (av - y) / 70, .22, 1); } else ao = .8;
     putVert(dv, o, x, y - drop, z, nor, sun, ao); return l; };
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * VSIZE, up = vert(o, i, j, 0), y = h[(j + 1) * W + i + 1];
-    if (n === 40 && up > .66 && y > 3.5 && y < 190 && trees.length < 900) { const den = fbm((X + i * c) * .012, (Z + j * c) * .012, 2) + .16; if (den > 0 && rand() < den * 1.3 * TH.trees) { const x = X + (i + rand() - .5) * c, z = Z + (j + rand() - .5) * c; trees.push(x, 0, z, 5 + rand() * 8); } } }
+    if (n === 40 && up > (TH.jungle ? .36 : .66) && y > 3.5 && y < (TH.jungle ? 330 : 190) && trees.length < 900) { const den = fbm((X + i * c) * .012, (Z + j * c) * .012, 2) + .16; if (den > 0 && rand() < den * 1.3 * TH.trees) { const x = X + (i + rand() - .5) * c, z = Z + (j + rand() - .5) * c; trees.push(x, 0, z, 5 + rand() * 8); } } }
   for (let i = 0; i < N; i++) { const S = N * N; vert((S + i) * VSIZE, i, 0, 25); vert((S + N + i) * VSIZE, i, n, 25); vert((S + 2 * N + i) * VSIZE, 0, i, 25); vert((S + 3 * N + i) * VSIZE, n, i, 25); }
   for (let i = 0; i < trees.length; i += 4) trees[i + 1] = heightAt(trees[i], trees[i + 2]) - .6;
   TERRA.chunks.push({ vao: groundVAO(dv.buffer), n, c: [X + TILE / 2, (lo + hi) / 2, Z + TILE / 2], r: Math.hypot(170, (hi - lo) / 2 + 25), trees: trees.length ? treeVAO(new Float32Array(trees)) : null, nt: trees.length / 4 });
@@ -432,7 +452,7 @@ const HDR = gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension(
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
 uniform vec3 uCam, uSun; uniform float uTime, uClip; uniform sampler2D uNoise;
-uniform vec3 SUNC, uLow, uLowS, uMid, uMidS, uTop, uGlo, uAmbG, uAmbS, uRockA, uRockB, uRockT, uGrassA, uGrassB, uDeep, uShal, uTreeA, uTreeB, uLeaf; uniform vec4 uTh; uniform float uLava;
+uniform vec3 SUNC, uLow, uLowS, uMid, uMidS, uTop, uGlo, uAmbG, uAmbS, uRockA, uRockB, uRockT, uGrassA, uGrassB, uDeep, uShal, uTreeA, uTreeB, uLeaf; uniform vec4 uTh; uniform float uLava, uJung;
 vec3 haze(vec3 d) {
   float s = max(dot(d, uSun), 0.), y = max(d.y, 0.);
   vec3 low = mix(uLow, uLowS, .10 + .90 * pow(s, 2.2));
@@ -462,9 +482,10 @@ void main(){ if(vP.y<uClip) discard;
  vec3 rock=mix(uRockA,uRockB,clamp(k.b*.8+(k2.b-.45)*.75*near+band*.4-.30,0.,1.)); rock=mix(rock,rock*uRockT,broad);
  float st=texture(uNoise,vec2(vP.y*.031+broad*.22,.71)).a; rock=mix(rock,rock*mix(vec3(.50,.36,.34),vec3(1.55,1.30,.98),smoothstep(.34,.66,st)),uTh.z);
  float flatn=n.y+(k.b-.5)*.32;
- float grass=smoothstep(.60,.76,flatn)*(1.-smoothstep(150.,215.,vP.y+broad*60.))*uTh.x;
+ float grass=smoothstep(.60-.36*uJung,.76-.28*uJung,flatn)*(1.-smoothstep(150.+250.*uJung,215.+250.*uJung,vP.y+broad*60.))*uTh.x;
  vec3 gc=mix(uGrassA,uGrassB,clamp(k.a*.9+k2.b*.4-.2,0.,1.)); vec3 al=mix(rock,gc,grass);
  float snow=smoothstep(.50,.66,n.y+(k.b-.5)*.5)*smoothstep(165.,235.,vP.y+(broad-.5)*90.)*uTh.y; al=mix(al,vec3(.78,.82,.90),snow); m=normalize(mix(m,n,snow*.6));
+ al=mix(al,mix(uGrassA,uGrassB,k2.b)*.9,uJung*smoothstep(.47,.66,texture(uNoise,vec2((vP.x+vP.z)*.017,vP.y*.0035)).b+(k.a-.5)*.3)*(1.-max(n.y,0.)));
  float wet=1.-smoothstep(.5,4.5,vP.y+k2.b*2.); al*=mix(1.,.38,wet);
  float cav=mix(1.,smoothstep(.05,.55,k.b)*.8+.35,1.-snow*.7);
  float nl=max(dot(m,uSun),0.); vec3 L=SUNC*nl*vN.w+ambient(m)*vA*cav;
@@ -481,6 +502,7 @@ void main(){ float r=fract(aI.x*3.7+aI.z*1.3), s=aI.w; vec3 p=vec3(aV.x*(.8+r*.4
  vP=p+aI.xyz; vN=normalize(vec3(R*aV.xz*2.4,.75)).xzy; vH=aV.w; vR=r; gl_Position=uVP*vec4(vP,1.); }`,
 `in vec3 vP; in vec3 vN; in float vH; in float vR; out vec4 o;
 void main(){ if(vP.y<uClip) discard; vec3 n=normalize(vN); vec3 al=mix(uTreeA,uTreeB,vR*.7+vH*.3); if(vR>.9) al=uLeaf;
+ if(uJung>.5){ float leaf=texture(uNoise,(vP.xz+vP.yy*.7)*.11).b; if(leaf<.40&&vH>.15&&length(vP-uCam)<420.) discard; al*=.45+1.2*leaf; }
  vec3 L=SUNC*(max(dot(n,uSun)*.7+.3,0.))*.55*vH+ambient(n)*(.3+.7*vH); o=vec4(fog(al*L,vP),1.); }`],
 sky: [`layout(location=0) in vec2 aP; uniform mat4 uInv; out vec3 vD; void main(){ vec4 a=uInv*vec4(aP,1.,1.); vD=a.xyz/a.w; gl_Position=vec4(aP,1.,1.); }`,
 `in vec3 vD; out vec4 o;
@@ -641,6 +663,9 @@ function makeMeshes() {
   MESH.water = { v: vaoOf([[0, 2, new Float32Array(G)]], new Uint16Array(gi)), n: gi.length };
   const T = []; for (const [y0, y1, r, s0] of [[.12, .5, .23, .35], [.36, .78, .17, .6], [.62, 1.05, .11, .8]]) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = (i + 1) / 6 * 6.283; T.push(Math.cos(a) * r, y0, Math.sin(a) * r, s0 * .6, 0, y1, 0, 1, Math.cos(b) * r, y0, Math.sin(b) * r, s0 * .6); }
   MESH.treeBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.treeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(T), gl.STATIC_DRAW); MESH.treeN = T.length / 4;
+  const J = []; for (const [cx, cy, cz, rx, ry] of [[0, .76, 0, .44, .27], [.27, .56, .12, .30, .19], [-.24, .50, -.18, .32, .19]]) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, b = (i + 1) / 6 * 6.283, p = q => [cx + Math.cos(q) * rx, cy, cz + Math.sin(q) * rx, .55]; J.push(...p(a), cx, cy + ry, cz, 1, ...p(b), ...p(b), cx, cy - ry, cz, .2, ...p(a)); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283, b = (i + 1) / 3 * 6.283; J.push(Math.cos(a) * .05, 0, Math.sin(a) * .05, .15, 0, .7, 0, .3, Math.cos(b) * .05, 0, Math.sin(b) * .05, .15); }
+  MESH.canopyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.canopyBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(J), gl.STATIC_DRAW); MESH.canopyN = J.length / 4;
   const torus = (R0, r, n, m) => { const p = [], q = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const a = i / n * 6.2832, b = j / m * 6.2832, c = Math.cos(b), s = Math.sin(b); p.push(Math.cos(a) * (R0 + r * c), Math.sin(a) * (R0 + r * c), r * s); q.push(Math.cos(a) * c, Math.sin(a) * c, s); if (i < n && j < m) { const k = i * (m + 1) + j; I.push(k, k + m + 1, k + 1, k + 1, k + m + 1, k + m + 2); } } return { v: vaoOf([[0, 3, new Float32Array(p)], [1, 3, new Float32Array(q)]], new Uint16Array(I)), n: I.length }; };
   MESH.ring = torus(1, .035, 56, 8); MESH.orb = torus(.001, 1, 20, 18); MESH.gate = torus(1, .022, 80, 8);
   // particles
@@ -648,7 +673,7 @@ function makeMeshes() {
   MESH.puffBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.puffBuf); gl.bufferData(gl.ARRAY_BUFFER, PUFF.data.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i + 1, 1); }
   MESH.trail = gl.createVertexArray(); gl.bindVertexArray(MESH.trail); MESH.trailBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.trailBuf); gl.bufferData(gl.ARRAY_BUFFER, 4 * 4 * 2 * 40, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 12); gl.bindVertexArray(null);
 }
-function treeVAO(d) { const v = gvao(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, MESH.treeBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null); return v; }
+function treeVAO(d) { const v = gvao(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, TH.jungle ? MESH.canopyBuf : MESH.treeBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); gl.bindVertexArray(null); return v; }
 
 /* ===== Particles ===== */
 const PUFF = { max: 1500, n: 0, data: new Float32Array(1900 * 12), a: [] , next: 0 };
@@ -670,7 +695,7 @@ function drawWorld(vp, inv, cam, refl) {
   for (const c of vis) { const st = c.n === 40 ? (c.d < (refl ? 230 : 480 * L.far) ? (refl ? 2 : 1) : c.d < 1150 * L.far ? 2 : 4) : c.d < 1300 && !refl ? 1 : 2, ix = TERRA.idx[c.n + '_' + st]; gl.bindVertexArray(c.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix.buf); gl.drawElements(gl.TRIANGLES, ix.n, gl.UNSIGNED_SHORT, 0); }
   for (const a of PROPS.rock) if (seen(pl, a.c, a.r)) { gl.bindVertexArray(a.vao); gl.drawElements(gl.TRIANGLES, a.n, gl.UNSIGNED_SHORT, 0); }
   const u = use('prop', vp, cam, clip); for (const a of PROPS.solid) if (seen(pl, a.c, a.r) && Math.hypot(a.c[0] - cam[0], a.c[2] - cam[2]) < (refl ? 900 : 3000)) { gl.uniform1f(u.uLit, a.lit); gl.bindVertexArray(a.vao); gl.drawArrays(gl.TRIANGLES, 0, a.n); }
-  use('tree', vp, cam, clip); for (const c of vis) if (c.nt && c.d < (refl ? 420 : 1250 * L.far)) { gl.bindVertexArray(c.trees); gl.drawArraysInstanced(gl.TRIANGLES, 0, MESH.treeN, c.d > 700 ? c.nt >> 1 : c.nt); }
+  use('tree', vp, cam, clip); for (const c of vis) if (c.nt && c.d < (refl ? 420 : 1250 * L.far)) { gl.bindVertexArray(c.trees); gl.drawArraysInstanced(gl.TRIANGLES, 0, TH.jungle ? MESH.canopyN : MESH.treeN, c.d > 700 ? c.nt >> 1 : c.nt); }
   gl.depthFunc(gl.LEQUAL); const s = use('sky', vp, cam, clip); gl.uniformMatrix4fv(s.uInv, false, inv); gl.bindVertexArray(MESH.tri); gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (!refl) { const w = use('water', vp, cam, clip); gl.uniform1i(w.uRefl, 1); gl.uniform1i(w.uMap, 2); bindTex(2, TEX.map); if (R.rt.refl) bindTex(1, R.rt.refl.t); gl.uniform1f(w.uHasRefl, R.rt.refl ? 1 : 0); gl.uniform2f(w.uRes, R.w, R.h); gl.uniform4f(w.uMapR, MAP.x0 - 5, MAP.z0 - 5, 1 / (MAP.nx * MAP.c), 1 / (MAP.nz * MAP.c)); gl.uniform4fv(w.uBlob, R.blob || [0, 0, 0, 1]); gl.bindVertexArray(MESH.water.v); gl.drawElements(gl.TRIANGLES, MESH.water.n, gl.UNSIGNED_SHORT, 0); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -847,7 +872,23 @@ function ship(s, lat, turn) {
   B.box(o(0, .7, 0), r, UP, f, 2, .1, 8, WOOD); B.beam(o(0, 0, 0), o(0, 13, 0), .2, WOOD); B.beam(o(-5, 12, 0), o(5, 12, 0), .14, WOOD); for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { const g = (u, v) => o(u * 10 - 5, 12 - v * 8.5, Math.sin(u * 3.14) * Math.sin(v * 3.14) * 2.2); B.quad(g(i / 8, j / 5), g(i / 8 + .125, j / 5), g(i / 8 + .125, j / 5 + .2), g(i / 8, j / 5 + .2), i & 1 ? [.42, .06, .035] : CREAM, .015, V.mul(f, -1)); }
   B.box(o(0, 5.2, 11.2), r, UP, f, .3, .4, .4, [1, .55, .2], 1); B.done();
 }
+const MOSS = [.17, .21, .11], VINE = [.055, .19, .025], LEAF = [.16, .36, .035];
+function temple(s) {
+  const F = frameAt(s), B = solidBuilder(), side = F.w * .66 + 6, H = 62;
+  for (const t of [-1, 1]) { for (let k = 0; k < 5; k++) B.box(pt(F, t * side, -6 + k * 16), F.r, UP, F.f, 6.5 - k * .5, 8, 7 - k * .5, k & 1 ? MOSS : STONE); capsule(s, pt(F, t * side, -5), pt(F, t * side, H + 4), 6); B.box(pt(F, t * side, 36, -7), F.r, UP, F.f, 1.6, 1, .3, [1, .62, .12], 1); }
+  B.box(pt(F, 0, H + 6), F.r, UP, F.f, side + 8, 4, 5, STONE); capsule(s, pt(F, -side, H + 6), pt(F, side, H + 6), 5);
+  for (let k = 1; k <= 3; k++) B.box(pt(F, 0, H + 7 + k * 5), F.r, UP, F.f, (side + 6) * (1 - k * .24), 2.6, 4.6 - k * .7, k & 1 ? MOSS : STONE);
+  B.box(pt(F, 0, H + 6, -5.2), F.r, UP, F.f, 2.4, 2.4, .3, [1, .62, .12], 1); B.done(); ARCHES.push({ s, y: 34, path: MAIN });
+}
+function vines(v, rand) {
+  const F = frameAt(v.s), B = solidBuilder(), half = F.w + 24, leaf = (p, k) => { const a = rand() * 6.28, x = Math.cos(a) * k, z = Math.sin(a) * k; B.quad([p[0] - x, p[1], p[2] - z], [p[0], p[1] + k * .7, p[2]], [p[0] + x, p[1], p[2] + z], [p[0], p[1] - k * .7, p[2]], LEAF); };
+  B.beam(pt(F, -half, v.top + 6), pt(F, 0, v.top + 2), 2.6, WOOD); B.beam(pt(F, 0, v.top + 2), pt(F, half, v.top + 7), 2.6, WOOD); capsule(v.s, pt(F, -half, v.top + 6), pt(F, 0, v.top + 2), 2.6); capsule(v.s, pt(F, 0, v.top + 2), pt(F, half, v.top + 7), 2.6);
+  for (let l = 4; l < F.w + 16; l += 3) { const low = 3 + rand() * 10, lat = v.side * l; let a = pt(F, lat, v.top + 2); for (let k = 1; k <= 5; k++) { const b = pt(F, lat + (rand() - .5) * 2.4, v.top + 2 - (v.top + 2 - low) * k / 5, (rand() - .5) * 2.4); B.beam(a, b, .3, VINE); leaf(b, 1.1 + rand() * 1.1); leaf(V.mix(a, b, .5), .9 + rand()); a = b; } }
+  for (let l = -half + 6; l < half - 6; l += 4) leaf(pt(F, l, v.top + 3), 3.2 + rand() * 2);
+  B.done();
+}
 function buildProps() {
+  for (const z of CUR.temples || []) temple(sAt(z)); { const rv = rng(41); for (const v of VINES) vines(v, rv); }
   const C = CUR; bridge(START_S + 330, 74, true); for (const [z, y] of C.bridges) bridge(sAt(z), y); bridge(FINISH_S, 66, true);
   for (const [z, H, r] of C.arches) arch(sAt(z), H, r); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .34, 58, 9, SHORT); arch(SHORT.s0 + (SHORT.s1 - SHORT.s0) * .66, 54, 9, SHORT);
   const rand = rng(77); for (const e of SHELVES) { let B = solidBuilder(), n = 0; for (let i = 0; i < 260 && n < 34; i++) { const s = e[0] + (rand() * 2 - 1) * e[1] * .8, q = pathAt(MAIN, s), lat = e[2] * (q.w + 4 + rand() * e[3] * .85), F = frameAt(s, lat), y = heightAt(F.p[0], F.p[2]), y2 = heightAt(F.p[0] + 6, F.p[2] + 6); if (y < 3 || y > 26 || Math.abs(y - y2) > 2.6) continue; house(B, F.p[0], F.p[2], F.yaw + (rand() - .5) * .8 + (rand() < .5 ? 1.57 : 0), n === 5, rand); n++; } B.done(); }
@@ -859,7 +900,7 @@ function buildProps() {
     PROPS.falls.push({ s, o, n: D.length / 5 - o, c: V.mix(pts[0], pts[pts.length - 1], .5), r: 130, base: pts[0] }); }
   const vao = PROPS.fall.vao = gvao(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12); gl.bindVertexArray(null);
   // drifting cloud along the walls
-  for (let s = 500; s < MAIN.len - 300; s += 170) { if (rnd() > .65 * TH.cloud) continue; const q = pathAt(MAIN, s), sd = rnd() < .5 ? -1 : 1, F = frameAt(s, sd * (q.w * (.75 + rnd() * .5) + 12)), y = Math.max(0, q.f) + 55 + rnd() * 110; for (let k = 0; k < 9; k++) CLOUDS.push([F.p[0] + (rnd() - .5) * 75, y + (rnd() - .5) * 16, F.p[2] + (rnd() - .5) * 75, 13 + rnd() * 20, .16 + rnd() * .2, rnd() * 6]); }
+  for (let s = 500; s < MAIN.len - 300; s += 170) { if (rnd() > .65 * TH.cloud) continue; const q = pathAt(MAIN, s), sd = rnd() < .5 ? -1 : 1, F = frameAt(s, sd * (q.w * (.75 + rnd() * .5) + 12)), y = Math.max(0, q.f) + (TH.jungle ? 22 + rnd() * 80 : 55 + rnd() * 110); for (let k = 0; k < 9; k++) CLOUDS.push([F.p[0] + (rnd() - .5) * 75, y + (rnd() - .5) * 16, F.p[2] + (rnd() - .5) * 75, 13 + rnd() * 20, .16 + rnd() * .2, rnd() * 6]); }
   for (const f of PROPS.falls) for (let k = 0; k < 5; k++) CLOUDS.push([f.base[0] + (rnd() - .5) * 12, 3 + rnd() * 7, f.base[2] + (rnd() - .5) * 12, 7 + rnd() * 6, .22, rnd() * 6]);
 }
 
@@ -883,7 +924,7 @@ const ITEMS = {
   storm: { name: 'Storm call', svg: ICON('<path d="M18 3 7 18h8l-2 11 12-16h-8z" fill="currentColor"/>') } };
 const RINGS = [], ORBS = [];
 function placeContent() {
-  const rand = rng(2024), clear = (s, path) => !ARCHES.some(a => a.path === path && Math.abs(a.s - s) < 130);
+  const rand = rng(2024), clear = (s, path) => !ARCHES.some(a => a.path === path && Math.abs(a.s - s) < 130) && !(path === MAIN && VINES.some(v => Math.abs(v.s - s) < 130));
   const ring = (path, s, lat, y, r, key) => { const F = frameAt(s, lat, path); RINGS.push({ path, s, lat, y, r, key, p: [F.p[0], y, F.p[2]], yaw: F.yaw, got: 0 }); };
   for (let s = START_S + 520; s < FINISH_S - 120; s += 235) { if (!clear(s, MAIN)) continue; const q = pathAt(MAIN, s), up = Math.max(0, q.f); ring(MAIN, s, (rand() * 2 - 1) * Math.min(34, q.w * .38), up + 13 + rand() * 30, 10); }
   for (const a of ARCHES) ring(a.path, a.s, 0, a.y, 12); for (let s = SHORT.s0 + 260; s < SHORT.s1 - 120; s += 190) if (clear(s, SHORT)) ring(SHORT, s, 0, 22 + rand() * 14, 9);
@@ -921,9 +962,9 @@ function touchWall(r, n, dt) {
 // Slows a dragon unless warded. Returns true if it landed.
 function strike(t, by, kind) {
   if (t.inv > 0 || t.tumble > 0 || t.finish) return false; if (t.shield > 0) { t.shield = 0; t.inv = .8; burst(t.p, [.4, 1.2, 1.6], 14); if (mine(t)) { say('Ward broken'); sfx.ward(); } return false; }
-  const k = 1.35 - t.tough * .06; if (kind === 'frost') { t.frost = 1.9 * k; } else { t.scorch = 1.5 * k; t.slow = (kind === 'breath' ? 1.2 : 1.7) * k; } t.sp *= .74; t.inv = 1.4 * (kind === 'breath' ? 1 : 1.2);
-  burst(t.p, kind === 'frost' ? [.5, .9, 1.4] : kind === 'storm' ? [.9, .9, 1.8] : by ? by.look.fire : [1, .4, .1], 18);
-  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : kind === 'lava' ? 'Scorched by lava' : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
+  const k = 1.35 - t.tough * .06; if (kind === 'frost') { t.frost = 1.9 * k; } else if (kind === 'vine') { t.slow = 1.5 * k; t.sp *= .85; } else { t.scorch = 1.5 * k; t.slow = (kind === 'breath' ? 1.2 : 1.7) * k; } t.sp *= .74; t.inv = 1.4 * (kind === 'breath' ? 1 : 1.2);
+  burst(t.p, kind === 'vine' ? [.15, .5, .06] : kind === 'frost' ? [.5, .9, 1.4] : kind === 'storm' ? [.9, .9, 1.8] : by ? by.look.fire : [1, .4, .1], 18);
+  if (mine(t)) { G.shake = .8; R.hurt = .5; sfx.hit(); buzz(50); say(by ? by.name + (kind === 'frost' ? ' froze you' : kind === 'storm' ? ' called a storm' : ' burned you') : kind === 'lava' ? 'Scorched by lava' : kind === 'vine' ? 'Snagged in vines' : 'Hit'); } else if (by && mine(by)) { G.hits++; sfx.hit(); say((kind === 'frost' ? 'Froze ' : kind === 'storm' ? 'Struck ' : 'Burned ') + t.name); } return true;
 }
 function burst(p, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 2 - 1, v = 10 + Math.random() * 22, q = Math.sqrt(1 - e * e); puff(p[0], p[1], p[2], Math.cos(a) * q * v, e * v, Math.sin(a) * q * v, .5 + Math.random() * .5, 1.5, .3, c[0] * 1.7, c[1] * 1.7, c[2] * 1.7, 1, .8); } }
 function stepRacer(r, dt) {
@@ -942,6 +983,7 @@ function stepRacer(r, dt) {
   if (h < 0 && r.p[1] < 9) { const f = b.f; if (TH.lava && r.p[1] < 3.2 && strike(r, null, 'lava')) r.k[1] += 12; if (Math.random() < dt * (r.p[1] < 5 ? 75 : 22)) for (const s of [-1, 1]) { const o = s * (2 + Math.random() * 4); puff(r.p[0] + b.r[0] * o, .4, r.p[2] + b.r[2] * o, f[0] * r.sp * .45 + b.r[0] * s * 6, 5 + Math.random() * 7, f[2] * r.sp * .45 + b.r[2] * s * 6, .8, .7, 3.4, ...(TH.lava ? [2.2, .55, .06, .8, 1] : [.75, .72, .72, .42, .15]), 1); }
     if (r.sp < cruise + 7) r.sp += 5 * dt; if (r.p[1] < 2.6) { r.p[1] = 2.6; if (r.pitch < -.45 && r.sp > 50) { r.sp *= .72; if (mine(r)) { G.shake = .5; sfx.splash(); } } r.pitch = Math.max(r.pitch, .10); r.sp -= 9 * dt; } }
   if (r.p[1] - 2.2 < h) { const e = 3, nx = heightAt(r.p[0] - e, r.p[2]) - heightAt(r.p[0] + e, r.p[2]), nz = heightAt(r.p[0], r.p[2] - e) - heightAt(r.p[0], r.p[2] + e), n = V.norm([nx, 2 * e, nz]), pen = (h - r.p[1] + 2.2) * n[1] + .1; r.p = V.add(r.p, V.mul(n, pen)); touchWall(r, n, dt); }
+  for (const v of VINES) if (r.path === MAIN && r.ps < v.s && r.s >= v.s && r.lat * v.side > 3 && r.p[1] < v.top) strike(r, null, 'vine');
   for (const o of SOLIDS) if (Math.abs(o.s - r.s) < 90 && r.tumble <= 0) { const ab = V.sub(o.b, o.a), t = clamp(V.dot(V.sub(r.p, o.a), ab) / V.dot(ab, ab), 0, 1), d = V.sub(r.p, V.add(o.a, V.mul(ab, t))), l = V.len(d); if (l < o.r + 1.9) { const n = V.norm(d); r.p = V.add(r.p, V.mul(n, o.r + 1.95 - l)); touchWall(r, n, dt); } }
   track(r);
   const q = pathAt(r.path, r.s); if (Math.abs(r.lat) > q.w + 150) { r.stray += dt; if (mine(r)) say('Back to the fjord'); if (r.stray > 1.4) respawn(r); } else r.stray = 0;
@@ -980,6 +1022,7 @@ function stepWorld(dt) {
     if (t > 3.4 && t < 4.6) { if (Math.random() < dt * 30) puff(v.p[0] + (Math.random() - .5) * 9, 1, v.p[2] + (Math.random() - .5) * 9, 0, 6 + Math.random() * 10, 0, .7, 1.2, 2.4, 3, .9, .1, .9, 1); } // bubbling: a warning
     else if (t >= 4.6) { const n = Math.round(dt * 90 + Math.random() * .5); for (let i = 0; i < n; i++) puff(v.p[0] + (Math.random() - .5) * 4, 1, v.p[2] + (Math.random() - .5) * 4, (Math.random() - .5) * 7, 55 + Math.random() * 75, (Math.random() - .5) * 7, .85, 3.2, 6, 3.2, .8 + Math.random() * .7, .08, .9, .9);
       for (const r of G.racers) if (Math.hypot(r.p[0] - v.p[0], r.p[2] - v.p[2]) < 8 && r.p[1] < 62 && strike(r, null, 'lava')) r.k[1] += 16; } }
+  if (TH.jungle && FXON() && Math.random() < dt * 14) { const f = G.me.bas.f, p = G.me.p; puff(p[0] + f[0] * 55 + (Math.random() - .5) * 80, p[1] - 4 + Math.random() * 30, p[2] + f[2] * 55 + (Math.random() - .5) * 80, (Math.random() - .5) * 9, -3 - Math.random() * 4, (Math.random() - .5) * 9, 2.2, .35, .3, .2, .5, .03, .95, .15, 1); }
   if (TH.lava && FXON() && Math.random() < dt * 34) { const f = G.me.bas.f, p = G.me.p; puff(p[0] + f[0] * 60 + (Math.random() - .5) * 90, p[1] - 12 + Math.random() * 30, p[2] + f[2] * 60 + (Math.random() - .5) * 90, (Math.random() - .5) * 8, 4 + Math.random() * 9, (Math.random() - .5) * 8, 1.8, .28, .12, 3, 1, .15, 1, 1); }
   for (const a of G.shots) { a.life -= dt; if (a.to && (a.to.finish || a.to.tumble > 0)) a.to = null; const sp = 168; if (a.to) { const d = V.sub(a.to.p, a.p), l = V.len(d), q = pathAt(a.to.path, a.by.s); let aim = d; if (l > 170) { a.s = a.s || a.by.s; const n = segNearest(MAIN, a.p[0], a.p[2], (a.s / STEP | 0) - 5, (a.s / STEP | 0) + 14); a.s = n.s; const g = pathAt(a.to.path === SHORT && n.s > SHORT.s0 && n.s < SHORT.s1 ? SHORT : MAIN, n.s + 75); aim = [g.x - a.p[0], Math.max(0, g.f) + 30 - a.p[1], g.z - a.p[2]]; } a.v = V.mul(V.norm(V.add(V.mul(V.norm(a.v), 1 - ease(5, dt)), V.mul(V.norm(aim), ease(5, dt)))), sp); }
     a.p = V.add(a.p, V.mul(a.v, dt)); const c = a.by.look.fire; for (let i = 0; i < 2; i++) puff(a.p[0], a.p[1], a.p[2], (Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8, .55, 2.3, .4, c[0] * 3, c[1] * 3, c[2] * 3, 1, 1);
@@ -999,6 +1042,7 @@ function think(r, dt) {
   let lat = clamp(a.lat, -q.w * .36, q.w * .36), y = Math.max(0, q.f) + a.alt; if (path === SHORT) { lat *= .3; y = 26; }
   if (!r.item) { const o = ORBS.find(o => o.off <= 0 && (o.path || MAIN) === path && o.s > r.s + 10 && o.s < r.s + 260 && Math.abs(o.lat - a.orb * q.w * .16) < 4 + (path === SHORT ? 9 : 0)); if (o) { lat = o.lat; y = o.p[1]; } }
   for (const g of ARCHES) if (g.path === path && g.s > r.s - 15 && g.s < r.s + 230) { lat = clamp(lat, -9, 9); y = clamp(y, g.y - 9, g.y + 9); }
+  for (const v of VINES) if (path === MAIN && v.s > r.s - 8 && v.s < r.s + 280) lat = -v.side * q.w * .38;
   const tx = q.x - q.dz * lat, tz = q.z + q.dx * lat, err = wrapA(Math.atan2(tx - r.p[0], -(tz - r.p[2])) - r.yaw); let x = err * 2.6, py = Math.atan2(y - r.p[1], 58) * 1.5;
   const probe = (da, d) => heightAt(r.p[0] + Math.sin(r.yaw + da) * d, r.p[2] - Math.cos(r.yaw + da) * d); if (probe(0, 42) > r.p[1] - 5) { x += probe(-.4, 42) > probe(.4, 42) ? .9 : -.9; py += .25; } if (heightAt(r.p[0], r.p[2]) > r.p[1] - 8) py += .3;
   c.x = clamp(x, -1, 1); c.y = clamp(py / .88, -1, 1); c.brake = Math.abs(err) > .62 && r.sp > 55; if (r.finish) { c.fire = c.flap = false; return; }
@@ -1070,9 +1114,10 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(SAV
 { const d = SAVE.dragon, lim = { wings: 4, tail: 4, horns: 4, body: PAL.body.length, belly: PAL.belly.length, wing: PAL.wing.length, mark: PAL.mark.length, horn: PAL.horn.length, pattern: 5, fire: 4 }; for (const k in lim) if (!(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < lim[k])) d[k] = 0; if (!LEVEL[SAVE.level]) SAVE.level = 0; }
 // Parts and fire cost gold. Whatever a player was already wearing before the shop opened stays theirs.
 const PRICE = { wings: 450, tail: 350, horns: 300, fire: 200 }, POINTS = [10, 8, 6, 4, 2, 1], PRIZE = [120, 95, 75, 60, 50, 40], PAY = [1, 1.25, 1.5], CUP_BONUS = [300, 200, 100];
-const CUPS = { rift: { name: 'Rift Cup', courses: [0, 1, 2], won: 'cleared', pay: 1, opens: 'Redstone Canyon, Gullfjord Dusk and the Ember Cup are now open.' },
+const CUPS = { rift: { name: 'Rift Cup', courses: [0, 1, 2], won: 'cleared', pay: 1, opens: 'Redstone Canyon, Gullfjord Dusk, the Ember Cup and the Verdant Cup are now open.' },
+  verdant: { name: 'Verdant Cup', courses: [4, 1, 2], won: 'verdant', need: 'cleared', pay: 1.5, opens: 'Emerald Gorge is now open for single races.' },
   ember: { name: 'Ember Cup', courses: [3, 1, 2], won: 'ember', need: 'cleared', pay: 1.5, opens: 'Cinderfall Ravine is now open for single races.' } };
-const cupOf = c => CUPS[c && c.id] || CUPS.rift, courseOpen = i => i === 0 || !!(i === 3 ? SAVE.ember : SAVE.cleared);
+const cupOf = c => CUPS[c && c.id] || CUPS.rift, cupFor = i => i === 3 ? 'ember' : i === 4 ? 'verdant' : 'rift', courseOpen = i => i === 0 || !!SAVE[CUPS[cupFor(i)].won];
 if (!SAVE.own) { SAVE.own = {}; for (const k in PRICE) SAVE.own[k] = [...new Set([0, SAVE.dragon[k]])]; }
 for (const k in PRICE) if (!Array.isArray(SAVE.own[k])) SAVE.own[k] = [0];
 if (!(SAVE.gold >= 0)) SAVE.gold = 0;
@@ -1150,17 +1195,17 @@ async function loadCourse(i) {
   let bs = -1e9; for (let s = START_S + 100; s < FINISH_S - 500; s += 40) { const q = pathAt(MAIN, s); if (q.f > -10 || SOLIDS.some(o => Math.abs(o.s - s) < 160)) continue; const v = sunSeen(q.x, 30, q.z) + q.w / 300 + Math.max(0, -(q.dz * SUN[2] + q.dx * SUN[0])) * .1; if (v > bs) { bs = v; SHOW_S.lab = s; } }
   SHOW_S.title = sAt(CUR.showZ); loading = false;
 }
-function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = (SAVE.name.trim() ? `${SAVE.name.trim()} · ` : '') + `${SAVE.gold} gold` + (SAVE.cup ? `\n${cupOf(SAVE.cup).name} in progress: race ${SAVE.cup.race + 1} of ${cupOf(SAVE.cup).courses.length}` : SAVE.ember ? '\nBoth cups won. Every course is open.' : SAVE.cleared ? '\nRift Cup won. The Ember Cup is waiting.' : '\nWin a place on the Rift Cup podium to open more courses.'); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
+function toTitle() { G.mode = 'title'; G.pause = false; R.blur = 0; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); m.auto = true; m.ai = brain({ cut: 0, alt: 30, wide: 14, aggro: 0 }, LEVEL[0]); place(m, SHOW_S.title, 0, 34); m.sp = 60; G.racers = DRAGONS = [m]; G.order = [m]; G.shots = []; G.mists = []; CAM.snap = true; $('best').textContent = (SAVE.name.trim() ? `${SAVE.name.trim()} · ` : '') + `${SAVE.gold} gold` + (SAVE.cup ? `\n${cupOf(SAVE.cup).name} in progress: race ${SAVE.cup.race + 1} of ${cupOf(SAVE.cup).courses.length}` : SAVE.ember && SAVE.verdant ? '\nEvery cup won. Every course is open.' : SAVE.cleared ? '\nRift Cup won. More cups are waiting.' : '\nWin a place on the Rift Cup podium to open more courses.'); $('best').style.whiteSpace = 'pre-line'; show('title'); playSong(); }
 function toLab() { G.mode = 'lab'; TRY = null; const m = G.me = makeRacer(SAVE.dragon, 'You', '#fff'); place(m, SHOW_S.lab, 0, 30); m.hover = true; m.sp = 40; G.racers = DRAGONS = [m]; LAB.yaw = .7; LAB.pitch = .16; LAB.spin = true; show('dragon'); drawLab(); }
 const clock = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function setPause(p) { G.pause = p; clearInput(); if (AC && wind) wind.gain.setTargetAtTime(0, AC.currentTime, .1); show(p ? 'paused' : null); }
 function drawSetup() {
   $('levels').innerHTML = LEVEL.map((l, i) => `<button data-l="${i}" class="${i === SAVE.level ? 'on' : ''}" aria-pressed="${i === SAVE.level}">${l.name}</button>`).join(''); $('levelNote').textContent = LEVEL[SAVE.level].note;
   const c = SAVE.cup, at = c && cupOf(c);
-  const cupButton = (id, wide) => { const K = CUPS[id], open = !K.need || SAVE[K.need]; return `<button class="cup" data-cup="new" data-id="${id}" style="grid-column:span ${wide}" ${open ? '' : 'disabled'}>${K.name}<small>${!open ? 'Win the Rift Cup to unlock' : SAVE[K.won] ? 'Won' : id === 'ember' ? 'Starts on the volcano' : `${K.courses.length} races, top 3 wins`}</small></button>`; };
-  const cups = c ? `<button class="cup" data-cup="go" style="grid-column:span 2">Continue ${at.name}<small>Race ${c.race + 1} of ${at.courses.length}: ${COURSES[at.courses[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new" data-id="${c.id || 'rift'}">Start over<small>At ${LEVEL[SAVE.level].name}</small></button>${cupButton(at === CUPS.rift ? 'ember' : 'rift', 1)}`
-    : cupButton('rift', 2) + cupButton('ember', 2);
-  $('events').innerHTML = cups + COURSES.map((C, i) => { const open = courseOpen(i), b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? `Win the ${i === 3 ? 'Ember' : 'Rift'} Cup` : b ? `${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
+  const cupButton = (id, wide) => { const K = CUPS[id], open = !K.need || SAVE[K.need]; return `<button class="cup" data-cup="new" data-id="${id}" style="grid-column:span ${wide}" ${open ? '' : 'disabled'}>${K.name}<small>${!open ? 'Win the Rift Cup' : SAVE[K.won] ? 'Won' : id === 'ember' ? 'Volcano first' : id === 'verdant' ? 'Jungle first' : `${K.courses.length} races, top 3 wins`}</small></button>`; };
+  const cups = c ? `<button class="cup" data-cup="go" style="grid-column:span 6">Continue ${at.name}<small>Race ${c.race + 1} of ${at.courses.length}: ${COURSES[at.courses[c.race]].name} (${LEVEL[c.level].name})</small></button><button data-cup="new" data-id="${c.id || 'rift'}" style="grid-column:span 3">Start over<small>At ${LEVEL[SAVE.level].name}</small></button>` + Object.keys(CUPS).filter(id => CUPS[id] !== at).map(id => cupButton(id, 3)).join('')
+    : Object.keys(CUPS).map(id => cupButton(id, 5)).join('');
+  $('events').innerHTML = cups + COURSES.map((C, i) => { const open = courseOpen(i), b = SAVE[`best_${i}_${SAVE.level}`]; return `<button data-course="${i}" style="grid-column:span 3" ${open ? '' : 'disabled'}>${C.name}<small>${!open ? `Win the ${CUPS[cupFor(i)].name}` : b ? `${ordinal(b.p)}, ${clock(b.t)}` : 'Single race'}</small></button>`; }).join('');
   const t = document.body.classList.contains('touch'); $('how').textContent = t ? (SAVE.control === 'tilt' ? `Tilt to steer. Pull the top edge toward you to ${SAVE.invert ? 'dive' : 'climb'}.` : `Left thumb steers: ${SAVE.stickUp === 'dive' ? 'pull down to climb, push up to dive' : 'push up to climb, pull down to dive'}.`) : `Arrows or WASD steer: ${SAVE.invert ? 'down' : 'up'} climbs. Shift brakes.`;
 }
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { SAVE.level = +b.dataset.l; store(); drawSetup(); } };
@@ -1265,7 +1310,10 @@ const NEWS = [
     'When a new version is ready, a button appears so you can refresh, followed by a list of what changed.'] },
   { n: 4, notes: ['Cinderfall Ravine: a volcanic course with lava, lavafalls and a crater lake. Watch for eruptions, and don\u2019t touch the lava.',
     'The Ember Cup, unlocked by winning the Rift Cup, starts on the volcano and pays a bigger bonus.',
-    'You can name your dragon under Your dragon.'] }
+    'You can name your dragon under Your dragon.'] },
+  { n: 5, notes: ['Emerald Gorge: a jungle course with thick canopy, waterfalls, temple gates and root arches.',
+    'Hanging vine curtains snag you and slow you down. Fly through the open side, or over the top.',
+    'The Verdant Cup, unlocked by winning the Rift Cup, starts in the jungle.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
