@@ -139,6 +139,23 @@
   @media (max-height: 420px) { .sheet { padding: 14px 18px; } .sheet h2 { font-size: 25px; margin-bottom: 6px; } #levels button { min-height: 36px; } #events { grid-template-columns: repeat(15, 1fr) !important; gap: 6px !important; } #events button { min-height: 50px; padding: 6px 10px; } #levelNote, #how { margin: 5px 0; } #setup .foot { margin-top: 6px; }
     #stats { padding: 7px 14px; } #labFoot { padding: 7px 14px; } #results td { padding: 3px 8px; } #title nav { gap: 6px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* Watch-sized screens: steer and flap. Fire and pickups work by themselves. */
+  #pRecenter { display: none; } body.watch.tilt #pRecenter { display: block; }
+  body.watch #turn, body.watch #map, body.watch #speed, body.watch #daring, body.watch #bFire, body.watch #bItem, body.watch #bBrake, body.watch #recenter, body.watch #dragHint { display: none !important; }
+  body.watch #place { left: 10px; top: 4px; font-size: 34px; } body.watch #place small { font-size: 16px; }
+  body.watch #clock { left: 0; right: 0; top: 8px; text-align: center; font-size: 19px; }
+  body.watch #gap { left: 0; right: 0; top: 30px; text-align: center; font-size: 17px; }
+  body.watch #pause { right: 6px; top: 6px; width: 40px; height: 40px; }
+  body.watch #msg { font-size: 18px; top: 28%; } body.watch #count { font-size: 64px; }
+  body.watch .tag { font-size: 11px; }
+  body.watch #bFlap { width: 76px; height: 76px; right: 8px; bottom: 8px; font-size: 14px; }
+  body.watch #stick { left: 8px; bottom: 8px; width: 84px; height: 84px; } body.watch #knob { width: 38px; height: 38px; margin: -19px; }
+  body.watch .screen { padding: 8px 10px; }
+  body.watch #title h1 { font-size: 40px; } body.watch #title p { display: none; } body.watch #title nav { width: 150px; gap: 5px; }
+  body.watch .btn, body.watch #title nav .main { min-height: 34px; padding: 5px 12px; font-size: 14px; }
+  body.watch .sheet { padding: 10px 12px; width: 100% !important; } body.watch .sheet h2 { font-size: 20px; margin-bottom: 6px; } body.watch #paused .sheet > div { gap: 5px !important; }
+  body.watch #paused .btn { min-height: 29px; padding: 2px 12px; }
+  body.watch #lab { width: 62vw; } body.watch #stats { display: none; } body.watch #tabs button { min-height: 30px; font-size: 11px; padding: 0 3px; } body.watch #opts { padding: 8px; } body.watch #labFoot { padding: 5px 6px; gap: 4px; } body.watch #gold, body.watch #shuffle { font-size: 11px; padding: 4px 6px; }
 </style>
 </head>
 <body>
@@ -193,7 +210,7 @@
 <section id="settings" class="screen"><div class="sheet"><h2>Settings</h2><div id="setRows"></div><div class="foot"><button class="btn main" id="setDone">Done</button></div></div></section>
 
 <section id="paused" class="screen"><div class="sheet" style="width:300px"><h2>Paused</h2>
-  <div style="display:grid;gap:8px"><button class="btn main" id="resume">Resume</button><button class="btn" id="restart">Restart race</button><button class="btn" id="pSettings">Settings</button><button class="btn" id="quit">Quit to menu</button></div></div></section>
+  <div style="display:grid;gap:8px"><button class="btn main" id="resume">Resume</button><button class="btn" id="pRecenter">Recenter tilt</button><button class="btn" id="restart">Restart race</button><button class="btn" id="pSettings">Settings</button><button class="btn" id="quit">Quit to menu</button></div></div></section>
 
 <section id="results" class="screen"><div class="sheet"><h2 id="resTitle"></h2><p id="resNote"></p><table id="resTable"></table>
   <div class="foot"><button class="btn" id="resMenu">Menu</button><button class="btn" id="resDragon">Your dragon</button><button class="btn main" id="again">Race again</button></div></div></section>
@@ -660,6 +677,7 @@ const LEVELS = [{ px: 1.0, refl: 0, ms: 0, far: .6, blur: 1 }, { px: 1.2, refl: 
 const R = { time: 0, w: 0, h: 0, q: 2, draws: 0, rt: null };
 function freeRT() { const x = R.rt; if (!x) return; for (const t of [x.main, x.refl, ...x.bloom, x.rays]) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); if (t.rb) gl.deleteRenderbuffer(t.rb); } if (x.ms) { gl.deleteFramebuffer(x.ms.f); gl.deleteRenderbuffer(x.ms.c); gl.deleteRenderbuffer(x.ms.rb); } R.rt = null; }
 function resize(force) {
+  document.body.classList.toggle('watch', Math.max(innerWidth, innerHeight) < 420); // every phone has a longer side than this
   const L = LEVELS[R.q], cw = innerWidth, ch = innerHeight, dpr = Math.min(devicePixelRatio || 1, L.px), cap = Math.min(1, 1500 / (ch * dpr)), w = Math.max(16, Math.round(cw * dpr * cap)), h = Math.max(16, Math.round(ch * dpr * cap)); if (!force && w === R.w && h === R.h) return;
   freeRT(); R.w = canvas.width = w; R.h = canvas.height = h; const x = R.rt = { bloom: [] }; x.main = target(w, h, !L.ms); if (L.ms) { x.ms = msTarget(w, h, L.ms); if (!x.ms) { gl.deleteTexture(x.main.t); x.main = target(w, h, true); } }
   if (L.refl) x.refl = target(Math.ceil(w * L.refl), Math.ceil(h * L.refl), true); let a = w >> 2, b = h >> 2; for (let i = 0; i < 5 && a > 4 && b > 4; i++) { x.bloom.push(target(a, b)); a >>= 1; b >>= 1; } x.rays = target(w >> 2, h >> 2);
@@ -1245,8 +1263,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('pointerdown', e => { wake(); if (e.pointerType === 'touch') document.body.classList.add('touch'); });
 for (const t of ['pointerup', 'click']) addEventListener(t, wake); // iPhones only allow sound after a finished tap
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
-{ const z = $('stickZone'), st = $('stick'), kn = $('knob'); let id = null, ox = 0, oy = 0; const mv = e => { const R0 = 50; let x = (e.clientX - ox) / R0, y = (e.clientY - oy) / R0; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } kn.style.transform = `translate(${x * R0}px,${y * R0}px)`; const cv = v => Math.sign(v) * Math.pow(Math.max(0, Math.abs(v) - .06) / .94, 1.35); IN.sx = cv(x); IN.sy = cv(-y); };
-  z.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; z.setPointerCapture(id); const b = z.getBoundingClientRect(), w = 62; ox = clamp(e.clientX, b.left + w, b.right - w); oy = clamp(e.clientY, b.top + w, b.bottom - w); st.style.left = ox - w - b.left + 'px'; st.style.bottom = b.bottom - oy - w + 'px'; mv(e); });
+{ const z = $('stickZone'), st = $('stick'), kn = $('knob'); let id = null, ox = 0, oy = 0; const mv = e => { const R0 = st.offsetWidth * .4; let x = (e.clientX - ox) / R0, y = (e.clientY - oy) / R0; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } kn.style.transform = `translate(${x * R0}px,${y * R0}px)`; const cv = v => Math.sign(v) * Math.pow(Math.max(0, Math.abs(v) - .06) / .94, 1.35); IN.sx = cv(x); IN.sy = cv(-y); };
+  z.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; z.setPointerCapture(id); const b = z.getBoundingClientRect(), w = st.offsetWidth / 2; ox = clamp(e.clientX, b.left + w, b.right - w); oy = clamp(e.clientY, b.top + w, b.bottom - w); st.style.left = ox - w - b.left + 'px'; st.style.bottom = b.bottom - oy - w + 'px'; mv(e); });
   z.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); const up = e => { if (e.pointerId !== id) return; id = null; IN.sx = IN.sy = 0; kn.style.transform = st.style.left = st.style.bottom = ''; }; z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up); }
 for (const [id, k] of [['bFlap', 'flap'], ['bBrake', 'brake'], ['bFire', 'fire'], ['bItem', 'item']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); wake(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('down'); if (k === 'item') { if (G.me) G.me.in.item = true; } else IN[k] = true; }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { b.classList.remove('down'); if (k !== 'item') IN[k] = false; }); }
 for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
@@ -1263,6 +1281,15 @@ async function enableTilt() { if (tiltOn) return true; const D = window.DeviceOr
 function readInput(dt) {
   const c = G.me.in, k = IN.keys, tk = (v, a, b) => v + ((b ? 1 : 0) - (a ? 1 : 0) - v) * ease(9, dt); IN.kx = tk(IN.kx, k.l, k.r); IN.ky = tk(IN.ky, k.d, k.u); const t = SAVE.control === 'tilt' && tiltOn;
   c.x = clamp(IN.kx + (t ? IN.tx : IN.sx), -1, 1); c.y = clamp((IN.ky + (t ? IN.ty : 0)) * (SAVE.invert ? -1 : 1) + (t ? 0 : IN.sy * (SAVE.stickUp === 'dive' ? -1 : 1)), -1, 1); c.flap = IN.flap || !!k.flap; c.brake = IN.brake || !!k.brake; c.fire = IN.fire || !!k.fire;
+  if (document.body.classList.contains('watch')) autoCombat(G.me, dt);
+}
+// No room for Fire and Item buttons on a watch: breathe at rivals in front, and use pickups when they help
+function autoCombat(r, dt) {
+  r.autoFire = Math.max(0, (r.autoFire || 0) - dt); r.autoWait = (r.autoWait || 0) - dt;
+  if (r.autoWait <= 0 && r.fire > .5 && !r.lock) for (const t of G.racers) if (t !== r && t.inv <= 0) { const d = V.sub(t.p, r.p), l = V.len(d); if (l < 52 && l > 8 && V.dot(d, r.bas.f) / l > .97) { r.autoFire = .95; r.autoWait = 3; break; } }
+  if (r.autoFire > 0) r.in.fire = true;
+  r.autoHeld = r.item ? (r.autoHeld || 0) + dt : 0;
+  if (r.item && r.autoHeld > 1) { const t = ahead(r), bh = G.order[G.order.indexOf(r) + 1]; if (r.autoHeld > 7 || (r.item === 'bolt' ? t && t.s - r.s < 420 : r.item === 'mist' ? bh && r.s - bh.s < 130 : true)) r.in.item = true; }
 }
 
 /* ===== Screens ===== */
@@ -1308,6 +1335,7 @@ $('restart').onclick = () => startRace(); $('again').onclick = () => { const r =
 $('resume').onclick = () => setPause(false); $('quit').onclick = $('resMenu').onclick = toTitle; $('resDragon').onclick = toLab;
 // iPhones send no click while another finger is down, so in-race buttons act on the touch itself
 for (const [id, f] of [['pause', () => { if (G.mode === 'race' && !G.done && !G.pause) setPause(true); }], ['recenter', () => { IN.zero = null; }]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); $(id).addEventListener('click', f); $(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false }); }
+$('pRecenter').onclick = () => { IN.zero = null; setPause(false); };
 $('pSettings').onclick = () => { backTo = 'paused'; drawSettings(); show('settings'); }; $('setDone').onclick = () => show(backTo);
 const SETS = [
   ['control', 'Steering', 'Tilt works on phones and tablets', [['stick', 'Joystick'], ['tilt', 'Tilt']]], ['stickUp', 'Pushing the joystick up', '', [['dive', 'Dives'], ['climb', 'Climbs']]], ['invert', 'Tilt and keyboard up/down', '', [[false, 'Normal'], [true, 'Inverted']]], ['sens', 'Tilt sensitivity', '', [.5, 1.8, .1]],
@@ -1429,7 +1457,8 @@ const NEWS = [
     'Rivals can do it too.'] },
   { n: 7, notes: ['Time trials: tap Race, then Time trial. Fly alone, and your best run on each course flies beside you as a ghost.',
     'The progress line is now a map of the course.'] },
-  { n: 8, notes: ['More to spend gold on, under Your dragon: riders and wing trails in the new Gear tab, and four rare patterns under Pattern.'] }
+  { n: 8, notes: ['More to spend gold on, under Your dragon: riders and wing trails in the new Gear tab, and four rare patterns under Pattern.'] },
+  { n: 9, notes: ['A simpler screen on Apple Watch: steer and flap, while fire and pickups work by themselves.'] }
 ];
 const SAVE_NEWS = 'skyrift.news', BEFORE_NEWS = 2; // copies from before this list existed had everything up to here
 const NEWEST = Math.max(...NEWS.map(entry => entry.n));
